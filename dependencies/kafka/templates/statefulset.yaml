@@ -1,0 +1,131 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "kafka.fullname" . }}
+  labels:
+    {{- include "kafka.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "kafka.fullname" . }}
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "kafka.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "kafka.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "kafka.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: kafka
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: kafka
+              containerPort: {{ .Values.broker.listeners.internal.port }}
+              protocol: TCP
+            - name: controller
+              containerPort: {{ .Values.broker.listeners.controller.port }}
+              protocol: TCP
+          env:
+            # KRaft mode configuration
+            - name: KAFKA_NODE_ID
+              value: "1"
+            - name: KAFKA_PROCESS_ROLES
+              value: "broker,controller"
+            - name: KAFKA_CONTROLLER_QUORUM_VOTERS
+              value: "1@localhost:{{ .Values.broker.listeners.controller.port }}"
+            - name: KAFKA_LISTENERS
+              value: "{{ .Values.broker.listeners.internal.name }}://0.0.0.0:{{ .Values.broker.listeners.internal.port }},{{ .Values.broker.listeners.controller.name }}://0.0.0.0:{{ .Values.broker.listeners.controller.port }}"
+            - name: KAFKA_ADVERTISED_LISTENERS
+              value: "{{ .Values.broker.listeners.internal.name }}://{{ include "kafka.fullname" . }}:{{ .Values.broker.listeners.internal.port }}"
+            - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+              value: "{{ .Values.broker.listeners.controller.name }}:PLAINTEXT,{{ .Values.broker.listeners.internal.name }}:PLAINTEXT"
+            - name: KAFKA_CONTROLLER_LISTENER_NAMES
+              value: "{{ .Values.broker.listeners.controller.name }}"
+            - name: KAFKA_INTER_BROKER_LISTENER_NAME
+              value: "{{ .Values.broker.listeners.internal.name }}"
+            # Cluster configuration
+            - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
+              value: "{{ .Values.broker.defaultReplicationFactor }}"
+            - name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR
+              value: "{{ .Values.broker.defaultReplicationFactor }}"
+            - name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
+              value: "{{ .Values.broker.minInsyncReplicas }}"
+            - name: KAFKA_DEFAULT_REPLICATION_FACTOR
+              value: "{{ .Values.broker.defaultReplicationFactor }}"
+            - name: KAFKA_MIN_INSYNC_REPLICAS
+              value: "{{ .Values.broker.minInsyncReplicas }}"
+            # Topic configuration
+            - name: KAFKA_NUM_PARTITIONS
+              value: "{{ .Values.broker.numPartitions }}"
+            - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
+              value: "{{ .Values.broker.autoCreateTopics }}"
+            - name: KAFKA_DELETE_TOPIC_ENABLE
+              value: "{{ .Values.broker.deleteTopicEnable }}"
+            # Log configuration
+            - name: KAFKA_LOG_RETENTION_HOURS
+              value: "{{ .Values.broker.logRetentionHours }}"
+            - name: KAFKA_LOG_SEGMENT_BYTES
+              value: "{{ .Values.broker.logSegmentBytes }}"
+            - name: KAFKA_LOG_DIRS
+              value: "/var/lib/kafka/data"
+            - name: CLUSTER_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "kafka.fullname" . }}-cluster-id
+                  key: cluster-id
+            {{- with .Values.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          livenessProbe:
+            {{- toYaml .Values.livenessProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.readinessProbe | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/kafka/data
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+  {{- if .Values.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - {{ .Values.persistence.accessMode }}
+        {{- if .Values.persistence.storageClass }}
+        storageClassName: {{ .Values.persistence.storageClass }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.size }}
+  {{- else }}
+  volumes:
+    - name: data
+      emptyDir: {}
+  {{- end }}

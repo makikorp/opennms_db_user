@@ -1,0 +1,1383 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "core Values Schema",
+  "description": "Schema for validating core values for OpenShift deployment",
+  "properties": {
+    "replicaCount": {
+      "type": "integer",
+      "default": 1,
+      "minimum": 0,
+      "description": "Number of replicas"
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string",
+          "default": "opennms/horizon",
+          "description": "Container image repository"
+        },
+        "pullPolicy": {
+          "type": "string",
+          "default": "IfNotPresent",
+          "enum": [
+            "Always",
+            "Never",
+            "IfNotPresent"
+          ],
+          "description": "Image pull policy"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Container image tag"
+        }
+      },
+      "required": [
+        "repository",
+        "pullPolicy"
+      ],
+      "description": "Container image configuration"
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Image pull secrets list"
+    },
+    "nameOverride": {
+      "type": "string",
+      "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
+      "description": "Name override"
+    },
+    "fullnameOverride": {
+      "type": "string",
+      "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
+      "description": "Fullname override"
+    },
+    "multiTenancy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Tenant id"
+        },
+        "rbacScope": {
+          "type": "string",
+          "default": "cluster",
+          "description": "Rbac scope"
+        },
+        "networkIsolation": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable or disable network isolation"
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Labels"
+        }
+      },
+      "required": [
+        "enabled",
+        "rbacScope",
+        "networkIsolation"
+      ],
+      "description": "Multi tenancy configuration"
+    },
+    "postgresql": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "external": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable this feature"
+            },
+            "host": {
+              "type": "string",
+              "description": "Hostname"
+            },
+            "port": {
+              "type": "integer",
+              "default": 5432,
+              "minimum": 1,
+              "maximum": 65535,
+              "description": "Service port"
+            },
+            "database": {
+              "type": "string",
+              "default": "opennms",
+              "description": "Database configuration"
+            },
+            "parameters": {
+              "type": "string",
+              "description": "Parameters"
+            }
+          },
+          "required": [
+            "enabled",
+            "port",
+            "database"
+          ],
+          "description": "External configuration"
+        },
+        "auth": {
+          "type": "object",
+          "properties": {
+            "username": {
+              "type": "string",
+              "default": "opennms",
+              "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
+              "description": "Username"
+            },
+            "password": {
+              "type": "string",
+              "description": "Password"
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "Existing secret"
+            },
+            "existingSecretUsernameKey": {
+              "type": "string",
+              "default": "username",
+              "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
+              "description": "Existing secret username key"
+            },
+            "existingSecretPasswordKey": {
+              "type": "string",
+              "default": "password",
+              "description": "Existing secret password key"
+            }
+          },
+          "required": [
+            "username",
+            "existingSecretUsernameKey",
+            "existingSecretPasswordKey"
+          ],
+          "description": "Auth configuration"
+        },
+        "connectionPool": {
+          "type": "object",
+          "properties": {
+            "minSize": {
+              "type": "integer",
+              "default": 10,
+              "description": "Min size"
+            },
+            "maxSize": {
+              "type": "integer",
+              "default": 50,
+              "description": "Max size"
+            },
+            "timeout": {
+              "type": "integer",
+              "default": 30,
+              "description": "Timeout"
+            }
+          },
+          "required": [
+            "minSize",
+            "maxSize",
+            "timeout"
+          ],
+          "description": "Connection pool configuration"
+        },
+        "ssl": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "Enable this feature"
+            },
+            "mode": {
+              "type": "string",
+              "default": "prefer",
+              "description": "Mode"
+            },
+            "certificatesSecret": {
+              "type": "string",
+              "description": "Certificates secret"
+            }
+          },
+          "required": [
+            "enabled",
+            "mode"
+          ],
+          "description": "Ssl configuration"
+        },
+        "advanced": {
+          "type": "object",
+          "properties": {
+            "jdbcParameters": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Jdbc parameters configuration"
+            },
+            "customJdbcUrl": {
+              "type": "string",
+              "description": "Custom jdbc url"
+            }
+          },
+          "description": "Advanced configuration"
+        }
+      },
+      "required": [
+        "enabled",
+        "external",
+        "auth",
+        "connectionPool",
+        "ssl",
+        "advanced"
+      ],
+      "description": "Postgresql configuration"
+    },
+    "kafka": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "bootstrapServers": {
+          "type": "string",
+          "description": "Bootstrap servers"
+        },
+        "topics": {
+          "type": "object",
+          "properties": {
+            "events": {
+              "type": "string",
+              "default": "opennms-events",
+              "description": "Events"
+            },
+            "alarms": {
+              "type": "string",
+              "default": "opennms-alarms",
+              "description": "Alarms"
+            },
+            "nodes": {
+              "type": "string",
+              "default": "opennms-nodes",
+              "description": "Nodes"
+            },
+            "metrics": {
+              "type": "string",
+              "default": "opennms-metrics",
+              "description": "Metrics"
+            },
+            "custom": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Custom configuration"
+            }
+          },
+          "required": [
+            "events",
+            "alarms",
+            "nodes",
+            "metrics"
+          ],
+          "description": "Topics configuration"
+        },
+        "producer": {
+          "type": "object",
+          "properties": {
+            "acks": {
+              "type": "string",
+              "default": "all",
+              "description": "Acks"
+            },
+            "retries": {
+              "type": "integer",
+              "default": 3,
+              "description": "Retries"
+            },
+            "batchSize": {
+              "type": "integer",
+              "default": 16384,
+              "description": "Batch size"
+            },
+            "lingerMs": {
+              "type": "integer",
+              "default": 1,
+              "description": "Linger ms"
+            },
+            "compressionType": {
+              "type": "string",
+              "default": "gzip",
+              "description": "Compression type"
+            },
+            "properties": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Properties configuration"
+            }
+          },
+          "required": [
+            "acks",
+            "retries",
+            "batchSize",
+            "lingerMs",
+            "compressionType"
+          ],
+          "description": "Producer configuration"
+        },
+        "consumer": {
+          "type": "object",
+          "properties": {
+            "groupId": {
+              "type": "string",
+              "default": "opennms-core",
+              "description": "Group id"
+            },
+            "autoOffsetReset": {
+              "type": "string",
+              "default": "latest",
+              "description": "Auto offset reset"
+            },
+            "enableAutoCommit": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable or disable enable auto commit"
+            },
+            "maxPollRecords": {
+              "type": "integer",
+              "default": 500,
+              "description": "Max poll records"
+            },
+            "properties": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Properties configuration"
+            }
+          },
+          "required": [
+            "groupId",
+            "autoOffsetReset",
+            "enableAutoCommit",
+            "maxPollRecords"
+          ],
+          "description": "Consumer configuration"
+        },
+        "auth": {
+          "type": "object",
+          "properties": {
+            "mechanism": {
+              "type": "string",
+              "description": "Mechanism"
+            },
+            "username": {
+              "type": "string",
+              "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
+              "description": "Username"
+            },
+            "password": {
+              "type": "string",
+              "description": "Password"
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "Existing secret"
+            },
+            "existingSecretUsernameKey": {
+              "type": "string",
+              "default": "username",
+              "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
+              "description": "Existing secret username key"
+            },
+            "existingSecretPasswordKey": {
+              "type": "string",
+              "default": "password",
+              "description": "Existing secret password key"
+            }
+          },
+          "required": [
+            "existingSecretUsernameKey",
+            "existingSecretPasswordKey"
+          ],
+          "description": "Auth configuration"
+        },
+        "ssl": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "Enable this feature"
+            },
+            "protocol": {
+              "type": "string",
+              "default": "PLAINTEXT",
+              "description": "Protocol"
+            },
+            "endpointIdentification": {
+              "type": "string",
+              "default": "https",
+              "description": "Endpoint identification"
+            },
+            "certificatesSecret": {
+              "type": "string",
+              "description": "Certificates secret"
+            },
+            "truststorePassword": {
+              "type": "string",
+              "description": "Truststore password"
+            },
+            "keystorePassword": {
+              "type": "string",
+              "description": "Keystore password"
+            },
+            "existingPasswordSecret": {
+              "type": "string",
+              "description": "Existing password secret"
+            }
+          },
+          "required": [
+            "enabled",
+            "protocol",
+            "endpointIdentification"
+          ],
+          "description": "Ssl configuration"
+        },
+        "advanced": {
+          "type": "object",
+          "properties": {
+            "clientIdPrefix": {
+              "type": "string",
+              "default": "opennms-core",
+              "description": "Client id prefix"
+            },
+            "requestTimeoutMs": {
+              "type": "integer",
+              "default": 30000,
+              "description": "Request timeout ms"
+            },
+            "sessionTimeoutMs": {
+              "type": "integer",
+              "default": 10000,
+              "description": "Session timeout ms"
+            },
+            "properties": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Properties configuration"
+            }
+          },
+          "required": [
+            "clientIdPrefix",
+            "requestTimeoutMs",
+            "sessionTimeoutMs"
+          ],
+          "description": "Advanced configuration"
+        }
+      },
+      "required": [
+        "enabled",
+        "topics",
+        "producer",
+        "consumer",
+        "auth",
+        "ssl",
+        "advanced"
+      ],
+      "description": "Kafka configuration"
+    },
+    "grafana": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "url": {
+          "type": "string",
+          "default": "http://grafana:3000",
+          "description": "Url"
+        },
+        "auth": {
+          "type": "object",
+          "properties": {
+            "apiToken": {
+              "type": "string",
+              "description": "Api token"
+            },
+            "username": {
+              "type": "string",
+              "default": "admin",
+              "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
+              "description": "Username"
+            },
+            "password": {
+              "type": "string",
+              "description": "Password"
+            },
+            "existingSecret": {
+              "type": "string",
+              "description": "Existing secret"
+            },
+            "existingSecretApiTokenKey": {
+              "type": "string",
+              "default": "apiToken",
+              "description": "Existing secret api token key"
+            },
+            "existingSecretUsernameKey": {
+              "type": "string",
+              "default": "username",
+              "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
+              "description": "Existing secret username key"
+            },
+            "existingSecretPasswordKey": {
+              "type": "string",
+              "default": "password",
+              "description": "Existing secret password key"
+            }
+          },
+          "required": [
+            "username",
+            "existingSecretApiTokenKey",
+            "existingSecretUsernameKey",
+            "existingSecretPasswordKey"
+          ],
+          "description": "Auth configuration"
+        },
+        "datasource": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable this feature"
+            },
+            "name": {
+              "type": "string",
+              "default": "OpenNMS",
+              "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
+              "description": "Name"
+            },
+            "type": {
+              "type": "string",
+              "default": "opennms-helm-datasource",
+              "description": "Service type"
+            },
+            "url": {
+              "type": "string",
+              "description": "Url"
+            },
+            "access": {
+              "type": "string",
+              "default": "proxy",
+              "description": "Access"
+            },
+            "isDefault": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable or disable is default"
+            },
+            "jsonData": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Json data configuration"
+            }
+          },
+          "required": [
+            "enabled",
+            "name",
+            "type",
+            "access",
+            "isDefault"
+          ],
+          "description": "Datasource configuration"
+        },
+        "dashboards": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable this feature"
+            },
+            "folder": {
+              "type": "string",
+              "default": "OpenNMS",
+              "description": "Folder"
+            },
+            "uids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "default": "opennms-overview"
+              },
+              "description": "Uids list"
+            },
+            "refreshInterval": {
+              "type": "string",
+              "default": "5m",
+              "pattern": "^[0-9]+(m|\\\\.[0-9]+)?$",
+              "description": "Refresh interval"
+            }
+          },
+          "required": [
+            "enabled",
+            "folder",
+            "uids",
+            "refreshInterval"
+          ],
+          "description": "Dashboards configuration"
+        },
+        "plugin": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "string",
+              "default": "latest",
+              "description": "Version"
+            },
+            "autoInstall": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable or disable auto install"
+            },
+            "installTimeout": {
+              "type": "string",
+              "default": "5m",
+              "pattern": "^[0-9]+(m|\\\\.[0-9]+)?$",
+              "description": "Install timeout"
+            }
+          },
+          "required": [
+            "version",
+            "autoInstall",
+            "installTimeout"
+          ],
+          "description": "Plugin configuration"
+        },
+        "advanced": {
+          "type": "object",
+          "properties": {
+            "timeout": {
+              "type": "integer",
+              "default": 30,
+              "description": "Timeout"
+            },
+            "tlsSkipVerify": {
+              "type": "boolean",
+              "default": false,
+              "description": "Enable or disable tls skip verify"
+            },
+            "headers": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Headers configuration"
+            }
+          },
+          "required": [
+            "timeout",
+            "tlsSkipVerify"
+          ],
+          "description": "Advanced configuration"
+        }
+      },
+      "required": [
+        "enabled",
+        "url",
+        "auth",
+        "datasource",
+        "dashboards",
+        "plugin",
+        "advanced"
+      ],
+      "description": "Grafana configuration"
+    },
+    "serviceAccount": {
+      "type": "object",
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "default": true,
+          "description": "Create this resource"
+        },
+        "automount": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable automount"
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Annotations"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
+          "description": "Name"
+        }
+      },
+      "required": [
+        "create",
+        "automount"
+      ],
+      "description": "Service account configuration"
+    },
+    "scc": {
+      "type": "object",
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "default": false,
+          "description": "Create this resource"
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Annotations"
+        },
+        "priority": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Priority"
+        },
+        "runAsUser": {
+          "type": "object",
+          "properties": {
+            "min": {
+              "type": "integer",
+              "default": 1000,
+              "description": "Min"
+            },
+            "max": {
+              "type": "integer",
+              "default": 65535,
+              "description": "Max"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "description": "Run as user configuration"
+        },
+        "fsGroup": {
+          "type": "object",
+          "properties": {
+            "min": {
+              "type": "integer",
+              "default": 1000,
+              "description": "Min"
+            },
+            "max": {
+              "type": "integer",
+              "default": 65535,
+              "description": "Max"
+            }
+          },
+          "required": [
+            "min",
+            "max"
+          ],
+          "description": "Fs group configuration"
+        }
+      },
+      "required": [
+        "create",
+        "runAsUser",
+        "fsGroup"
+      ],
+      "description": "Scc configuration"
+    },
+    "rbac": {
+      "type": "object",
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "default": false,
+          "description": "Create this resource"
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Annotations"
+        },
+        "allowConfigMapAccess": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable or disable allow config map access"
+        },
+        "allowSecretAccess": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable or disable allow secret access"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Rules list"
+        }
+      },
+      "required": [
+        "create",
+        "allowConfigMapAccess",
+        "allowSecretAccess"
+      ],
+      "description": "Rbac configuration"
+    },
+    "podAnnotations": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Pod annotations configuration"
+    },
+    "podLabels": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Pod labels configuration"
+    },
+    "podSecurityContext": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Pod security context configuration"
+    },
+    "securityContext": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Security context configuration"
+    },
+    "service": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "default": "ClusterIP",
+          "description": "Service type",
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "default": 8980,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Service port"
+        }
+      },
+      "required": [
+        "type",
+        "port"
+      ],
+      "description": "Kubernetes Service configuration"
+    },
+    "route": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "host": {
+          "type": "string",
+          "description": "Hostname"
+        },
+        "path": {
+          "type": "string",
+          "description": "Path"
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Annotations"
+        },
+        "tls": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "TLS configuration"
+        },
+        "wildcardPolicy": {
+          "type": "string",
+          "default": "None",
+          "description": "Wildcard policy"
+        }
+      },
+      "required": [
+        "enabled",
+        "wildcardPolicy"
+      ],
+      "description": "Route configuration"
+    },
+    "ingress": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "className": {
+          "type": "string",
+          "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
+          "description": "Class name"
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Annotations"
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string",
+                "default": "opennms.example.com",
+                "description": "Hostname"
+              },
+              "paths": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "default": "/",
+                      "description": "Path"
+                    },
+                    "pathType": {
+                      "type": "string",
+                      "default": "Prefix",
+                      "description": "Path type"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "pathType"
+                  ]
+                },
+                "description": "Paths list"
+              }
+            },
+            "required": [
+              "host",
+              "paths"
+            ]
+          },
+          "description": "Hosts list"
+        },
+        "tls": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "TLS configuration"
+        }
+      },
+      "required": [
+        "enabled",
+        "hosts"
+      ],
+      "description": "Ingress configuration"
+    },
+    "gateway": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "name": {
+          "type": "string",
+          "description": "Gateway resource name"
+        },
+        "namespace": {
+          "type": "string",
+          "description": "Gateway namespace"
+        },
+        "sectionName": {
+          "type": "string",
+          "description": "Gateway listener section name"
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Hostnames list"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "default": "/",
+                "description": "Path"
+              },
+              "pathType": {
+                "type": "string",
+                "default": "PathPrefix",
+                "enum": [
+                  "Exact",
+                  "PathPrefix",
+                  "RegularExpression"
+                ],
+                "description": "Path type"
+              }
+            },
+            "required": [
+              "path"
+            ]
+          },
+          "description": "Path rules list"
+        }
+      },
+      "required": [
+        "enabled"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name"
+            ]
+          }
+        }
+      ],
+      "description": "Gateway API configuration"
+    },
+    "networkPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "policyTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": "Ingress"
+          },
+          "description": "Policy types list"
+        },
+        "ingress": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Ingress configuration"
+        },
+        "egress": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Egress list"
+        }
+      },
+      "required": [
+        "enabled",
+        "policyTypes"
+      ],
+      "description": "Network policy configuration"
+    },
+    "podDisruptionBudget": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "minAvailable": {
+          "type": "integer",
+          "default": 1,
+          "description": "Min available"
+        }
+      },
+      "required": [
+        "enabled",
+        "minAvailable"
+      ],
+      "description": "Pod disruption budget configuration"
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "CPU and memory resource limits and requests"
+    },
+    "startupProbe": {
+      "type": "object",
+      "properties": {
+        "tcpSocket": {
+          "type": "object",
+          "properties": {
+            "port": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "default": "http",
+              "description": "Service port"
+            }
+          },
+          "required": [
+            "port"
+          ],
+          "description": "Tcp socket configuration"
+        },
+        "initialDelaySeconds": {
+          "type": "integer",
+          "default": 60,
+          "description": "Initial delay seconds"
+        },
+        "periodSeconds": {
+          "type": "integer",
+          "default": 10,
+          "description": "Period seconds"
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "default": 5,
+          "description": "Timeout seconds"
+        },
+        "failureThreshold": {
+          "type": "integer",
+          "default": 60,
+          "description": "Failure threshold"
+        }
+      },
+      "required": [
+        "tcpSocket",
+        "initialDelaySeconds",
+        "periodSeconds",
+        "timeoutSeconds",
+        "failureThreshold"
+      ],
+      "description": "Startup probe configuration"
+    },
+    "livenessProbe": {
+      "type": "object",
+      "properties": {
+        "httpGet": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "default": "/opennms/login.jsp",
+              "description": "Path"
+            },
+            "port": {
+              "type": "string",
+              "default": "http",
+              "description": "Service port"
+            }
+          },
+          "required": [
+            "path",
+            "port"
+          ],
+          "description": "Http get configuration"
+        },
+        "initialDelaySeconds": {
+          "type": "integer",
+          "default": 600,
+          "description": "Initial delay seconds"
+        },
+        "periodSeconds": {
+          "type": "integer",
+          "default": 30,
+          "description": "Period seconds"
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "default": 10,
+          "description": "Timeout seconds"
+        },
+        "failureThreshold": {
+          "type": "integer",
+          "default": 6,
+          "description": "Failure threshold"
+        }
+      },
+      "required": [
+        "httpGet",
+        "initialDelaySeconds",
+        "periodSeconds",
+        "timeoutSeconds",
+        "failureThreshold"
+      ],
+      "description": "Liveness probe configuration"
+    },
+    "readinessProbe": {
+      "type": "object",
+      "properties": {
+        "httpGet": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "default": "/opennms/login.jsp",
+              "description": "Path"
+            },
+            "port": {
+              "type": "string",
+              "default": "http",
+              "description": "Service port"
+            }
+          },
+          "required": [
+            "path",
+            "port"
+          ],
+          "description": "Http get configuration"
+        },
+        "initialDelaySeconds": {
+          "type": "integer",
+          "default": 300,
+          "description": "Initial delay seconds"
+        },
+        "periodSeconds": {
+          "type": "integer",
+          "default": 20,
+          "description": "Period seconds"
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "default": 5,
+          "description": "Timeout seconds"
+        },
+        "failureThreshold": {
+          "type": "integer",
+          "default": 5,
+          "description": "Failure threshold"
+        }
+      },
+      "required": [
+        "httpGet",
+        "initialDelaySeconds",
+        "periodSeconds",
+        "timeoutSeconds",
+        "failureThreshold"
+      ],
+      "description": "Readiness probe configuration"
+    },
+    "autoscaling": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "minReplicas": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 0,
+          "description": "Min replicas"
+        },
+        "maxReplicas": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 0,
+          "description": "Max replicas"
+        },
+        "targetCPUUtilizationPercentage": {
+          "type": "integer",
+          "default": 80,
+          "description": "Target cpu utilization percentage"
+        }
+      },
+      "required": [
+        "enabled",
+        "minReplicas",
+        "maxReplicas",
+        "targetCPUUtilizationPercentage"
+      ],
+      "description": "Autoscaling configuration"
+    },
+    "volumes": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Volumes list"
+    },
+    "volumeMounts": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Volume mounts list"
+    },
+    "nodeSelector": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Node selector labels for pod assignment"
+    },
+    "tolerations": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Tolerations for pod assignment"
+    },
+    "affinity": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Affinity rules for pod assignment"
+    }
+  },
+  "required": [
+    "replicaCount",
+    "image",
+    "multiTenancy",
+    "postgresql",
+    "kafka",
+    "grafana",
+    "serviceAccount",
+    "scc",
+    "rbac",
+    "service",
+    "route",
+    "gateway",
+    "networkPolicy",
+    "podDisruptionBudget",
+    "startupProbe",
+    "livenessProbe",
+    "readinessProbe",
+    "autoscaling"
+  ]
+}

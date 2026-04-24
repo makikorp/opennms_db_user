@@ -1,0 +1,147 @@
+replicaCount: 1
+
+image:
+  repository: provectuslabs/kafka-ui
+  pullPolicy: IfNotPresent
+  tag: ""
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+service:
+  type: ClusterIP
+  port: 8080
+  targetPort: 8080
+  annotations: {}
+
+# Gateway API configuration for external HTTP/HTTPS access
+# More information: https://gateway-api.sigs.k8s.io/
+# TLS is configured on the Gateway listener. Point `name` at an existing Gateway resource.
+gateway:
+  enabled: false
+  # Name of the Gateway resource to attach to (required when enabled)
+  name: ""
+  # Namespace of the Gateway (defaults to release namespace if empty)
+  namespace: ""
+  # Optional: specific listener section name within the Gateway (e.g. "https")
+  sectionName: ""
+  hosts:
+    - kafka-ui.example.com
+  paths:
+    - path: /
+      pathType: PathPrefix
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 256Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Kafka connection configuration
+kafka:
+  # Name of the Kafka cluster (for UI display)
+  clusterName: "opennms-kafka"
+  
+  # Bootstrap servers for Kafka cluster
+  bootstrapServers: "kafka:9092"
+  
+  # Optional: Security protocol (PLAINTEXT, SSL, SASL_PLAINTEXT, SASL_SSL)
+  securityProtocol: "PLAINTEXT"
+  
+  # Optional: SASL configuration
+  sasl:
+    enabled: false
+    mechanism: "PLAIN"  # PLAIN, SCRAM-SHA-256, SCRAM-SHA-512
+    username: ""
+    password: ""
+
+# Kafka UI configuration
+ui:
+  # Enable/disable broker metrics
+  brokerMetrics:
+    enabled: true
+  
+  # Enable/disable topic metrics
+  topicMetrics:
+    enabled: true
+  
+  # Enable/disable consumer group lag
+  consumerGroupLag:
+    enabled: true
+  
+  # Authentication for the UI itself (optional)
+  auth:
+    enabled: false
+    username: "admin"
+    password: "admin"
+
+# Additional environment variables
+env: []
+  # - name: KAFKA_CLUSTERS_0_NAME
+  #   value: "opennms-kafka"
+  # - name: KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS
+  #   value: "kafka:9092"
+
+# ConfigMap for dynamic configuration
+configMap:
+  enabled: false
+  data: {}
+
+# Liveliness and readiness probes
+livenessProbe:
+  httpGet:
+    path: /actuator/health
+    port: http
+  initialDelaySeconds: 80
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /actuator/health
+    port: http
+  initialDelaySeconds: 60
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+# Pod Disruption Budget
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1

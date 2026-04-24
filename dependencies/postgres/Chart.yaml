@@ -1,0 +1,9 @@
+apiVersion: v2
+name: postgres
+description: PostgreSQL database for OpenNMS
+
+type: application
+
+version: 0.1.0
+
+appVersion: "15.10"

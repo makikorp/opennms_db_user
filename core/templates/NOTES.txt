@@ -1,22 +1,284 @@
-1. Get the application URL by running these commands:
-{{- if .Values.ingress.enabled }}
-{{- range $host := .Values.ingress.hosts }}
-  {{- range .paths }}
-  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}{{ .path }}
+████████╗██╗  ██╗ █████╗ ███╗   ██╗██╗  ██╗    ██╗   ██╗ ██████╗ ██╗   ██╗
+╚══██╔══╝██║  ██║██╔══██╗████╗  ██║██║ ██╔╝    ╚██╗ ██╔╝██╔═══██╗██║   ██║
+   ██║   ███████║███████║██╔██╗ ██║█████╔╝      ╚████╔╝ ██║   ██║██║   ██║
+   ██║   ██╔══██║██╔══██║██║╚██╗██║██╔═██╗       ╚██╔╝  ██║   ██║██║   ██║
+   ██║   ██║  ██║██║  ██║██║ ╚████║██║  ██╗       ██║   ╚██████╔╝╚██████╔╝
+   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝  ╚═╝       ╚═╝    ╚═════╝  ╚═════╝
+
+OpenNMS Core has been successfully deployed! 🎉
+
+═══════════════════════════════════════════════════════════════════════════
+
+📦 DEPLOYMENT INFORMATION:
+
+  Release Name:   {{ .Release.Name }}
+  Namespace:      {{ .Release.Namespace }}
+  Chart Version:  {{ .Chart.Version }}
+  App Version:    {{ .Chart.AppVersion }}
+  Replicas:       {{ .Values.replicaCount }}
+
+═══════════════════════════════════════════════════════════════════════════
+
+🌐 ACCESSING OPENNMS CORE:
+
+{{- if .Values.route.enabled }}
+
+  OpenShift Route (Recommended):
+  {{- range .Values.route.hosts }}
+    https://{{ . }}{{ $.Values.route.path }}
   {{- end }}
-{{- end }}
+
+{{- else if .Values.gateway.enabled }}
+
+  Gateway API (Envoy Gateway):
+  
+  Get the Gateway service IP/hostname:
+  
+    kubectl get svc --namespace {{ .Release.Namespace }} -l app.kubernetes.io/name=envoy \
+      --no-headers -o custom-columns="NAME:.metadata.name,IP:.status.loadBalancer.ingress[0].ip,HOSTNAME:.status.loadBalancer.ingress[0].hostname"
+
+  Access OpenNMS:
+  
+    {{- range $host := .Values.gateway.hosts }}
+    http://{{ $host }}/opennms
+    {{- end }}
+
+  NOTE: If LoadBalancer shows <pending>, use port-forward:
+    kubectl port-forward --namespace {{ .Release.Namespace }} svc/envoy-default 8080:80 &
+    Then: http://localhost:8080/opennms
+
 {{- else if contains "NodePort" .Values.service.type }}
-  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "core.fullname" . }})
-  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
-  echo http://$NODE_IP:$NODE_PORT
+
+  NodePort Access:
+  Run these commands to get the URL:
+
+    export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "core.fullname" . }})
+    export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+    echo "OpenNMS URL: http://$NODE_IP:$NODE_PORT/opennms"
+
 {{- else if contains "LoadBalancer" .Values.service.type }}
-     NOTE: It may take a few minutes for the LoadBalancer IP to be available.
-           You can watch its status by running 'kubectl get --namespace {{ .Release.Namespace }} svc -w {{ include "core.fullname" . }}'
-  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "core.fullname" . }} --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")
-  echo http://$SERVICE_IP:{{ .Values.service.port }}
+
+  LoadBalancer Access:
+  NOTE: It may take a few minutes for the LoadBalancer IP to be available.
+
+    kubectl get svc --namespace {{ .Release.Namespace }} -w {{ include "core.fullname" . }}
+
+  Once available, run:
+
+    export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "core.fullname" . }} --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")
+    echo "OpenNMS URL: http://$SERVICE_IP:{{ .Values.service.port }}/opennms"
+
 {{- else if contains "ClusterIP" .Values.service.type }}
-  export POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "core.name" . }},app.kubernetes.io/instance={{ .Release.Name }}" -o jsonpath="{.items[0].metadata.name}")
-  export CONTAINER_PORT=$(kubectl get pod --namespace {{ .Release.Namespace }} $POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
-  echo "Visit http://127.0.0.1:8080 to use your application"
-  kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 8080:$CONTAINER_PORT
+
+  Port-Forward (Development):
+  Run this command in a separate terminal:
+
+    kubectl port-forward --namespace {{ .Release.Namespace }} svc/{{ include "core.fullname" . }} 8980:{{ .Values.service.port }}
+
+  Then access: http://127.0.0.1:8980/opennms
+
 {{- end }}
+
+  Default Credentials:
+    Username: admin
+    Password: admin
+
+  ⚠️  IMPORTANT: Change the default password after first login!
+
+═══════════════════════════════════════════════════════════════════════════
+
+{{- if .Values.postgresql.enabled }}
+
+🐘 POSTGRESQL DATABASE:
+
+  {{- if .Values.postgresql.external.enabled }}
+  External PostgreSQL:
+    Host:     {{ .Values.postgresql.external.host }}
+    Port:     {{ .Values.postgresql.external.port }}
+    Database: {{ .Values.postgresql.external.database }}
+    Username: {{ .Values.postgresql.auth.username }}
+  {{- else }}
+  Bundled PostgreSQL:
+    Service:  {{ include "core.fullname" . }}-postgresql
+    Port:     5432
+    Database: opennms
+    Username: {{ .Values.postgresql.auth.username }}
+  {{- end }}
+
+  Access PostgreSQL:
+    kubectl port-forward --namespace {{ .Release.Namespace }} svc/{{- include "core.postgresql.secretName" . }} 5432:5432
+    psql -h localhost -U {{ .Values.postgresql.auth.username }} -d {{- include "core.postgresql.database" . }}
+
+  📖 Documentation: POSTGRESQL.md
+
+{{- end }}
+
+═══════════════════════════════════════════════════════════════════════════
+
+{{- if .Values.kafka.enabled }}
+
+📨 KAFKA INTEGRATION:
+
+  Bootstrap Servers: {{ .Values.kafka.bootstrapServers }}
+  
+  Topics:
+    {{- if .Values.kafka.topics.events }}
+    - Events:  {{ .Values.kafka.topics.events }}
+    {{- end }}
+    {{- if .Values.kafka.topics.alarms }}
+    - Alarms:  {{ .Values.kafka.topics.alarms }}
+    {{- end }}
+    {{- if .Values.kafka.topics.nodes }}
+    - Nodes:   {{ .Values.kafka.topics.nodes }}
+    {{- end }}
+    {{- if .Values.kafka.topics.metrics }}
+    - Metrics: {{ .Values.kafka.topics.metrics }}
+    {{- end }}
+
+  Security Protocol: {{ .Values.kafka.ssl.protocol }}
+  {{- if .Values.kafka.auth.mechanism }}
+  SASL Mechanism: {{ .Values.kafka.auth.mechanism }}
+  {{- end }}
+
+  📖 Documentation: KAFKA.md
+
+{{- end }}
+
+═══════════════════════════════════════════════════════════════════════════
+
+{{- if .Values.grafana.enabled }}
+
+📊 GRAFANA INTEGRATION:
+
+  Grafana URL: {{ .Values.grafana.url }}
+  
+  {{- if .Values.grafana.datasource.enabled }}
+  Datasource:
+    Name:    {{ .Values.grafana.datasource.name }}
+    Type:    {{ .Values.grafana.datasource.type }}
+    Access:  {{ .Values.grafana.datasource.access }}
+    Default: {{ .Values.grafana.datasource.isDefault }}
+  {{- end }}
+
+  {{- if .Values.grafana.dashboards.enabled }}
+  Dashboards:
+    Folder: {{ .Values.grafana.dashboards.folder }}
+    Auto-provisioning enabled
+  {{- end }}
+
+  📖 Documentation: GRAFANA.md
+
+{{- end }}
+
+═══════════════════════════════════════════════════════════════════════════
+
+{{- if or .Values.scc.create .Values.rbac.create }}
+
+🔐 SECURITY & RBAC:
+
+  {{- if .Values.scc.create }}
+  ✓ SecurityContextConstraints created (OpenShift)
+  {{- end }}
+  {{- if .Values.rbac.create }}
+  ✓ ClusterRole and ClusterRoleBinding created
+  {{- end }}
+  {{- if .Values.networkPolicy.enabled }}
+  ✓ NetworkPolicy configured
+  {{- end }}
+
+{{- end }}
+
+═══════════════════════════════════════════════════════════════════════════
+
+📋 MONITORING YOUR DEPLOYMENT:
+
+  View Pods:
+    kubectl get pods --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "core.name" . }}"
+
+  View Logs:
+    kubectl logs --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "core.name" . }}" -f
+
+  Describe Deployment:
+    kubectl describe deployment --namespace {{ .Release.Namespace }} {{ include "core.fullname" . }}
+
+  Check Events:
+    kubectl get events --namespace {{ .Release.Namespace }} --sort-by='.lastTimestamp'
+
+  Execute Shell:
+    kubectl exec -it --namespace {{ .Release.Namespace }} deployment/{{ include "core.fullname" . }} -- /bin/bash
+
+═══════════════════════════════════════════════════════════════════════════
+
+⚙️  CONFIGURATION:
+
+  View current values:
+    helm get values {{ .Release.Name }} --namespace {{ .Release.Namespace }}
+
+  Upgrade deployment:
+    helm upgrade {{ .Release.Name }} ./core --namespace {{ .Release.Namespace }} -f your-values.yaml
+
+  Rollback deployment:
+    helm rollback {{ .Release.Name }} --namespace {{ .Release.Namespace }}
+
+═══════════════════════════════════════════════════════════════════════════
+
+🚀 NEXT STEPS:
+
+  1. Access OpenNMS and change the default password
+  {{- if .Values.postgresql.enabled }}
+  2. Verify PostgreSQL connection
+  {{- end }}
+  {{- if .Values.kafka.enabled }}
+  3. Configure Kafka producers/consumers
+  4. Deploy Minion instances for distributed monitoring
+  {{- end }}
+  {{- if .Values.grafana.enabled }}
+  5. Configure Grafana datasource and import dashboards
+  {{- end }}
+  6. Configure monitoring targets and discovery
+  7. Set up notifications and alerting
+  8. Review security settings and RBAC policies
+
+═══════════════════════════════════════════════════════════════════════════
+
+📚 DOCUMENTATION:
+
+  - Chart README: https://github.com/OpenNMS/opennms-helm-charts
+  - OpenNMS Docs: https://docs.opennms.com/
+  {{- if .Values.postgresql.enabled }}
+  - PostgreSQL Setup: POSTGRESQL.md
+  {{- end }}
+  {{- if .Values.kafka.enabled }}
+  - Kafka Integration: KAFKA.md
+  {{- end }}
+  {{- if .Values.grafana.enabled }}
+  - Grafana Setup: GRAFANA.md
+  {{- end }}
+  - Deployment Guide: DEPLOYMENT.md
+  - Full Stack: DEPLOYMENT_WITH_DEPENDENCIES.md
+
+═══════════════════════════════════════════════════════════════════════════
+
+💡 TROUBLESHOOTING:
+
+  Pod not starting:
+    kubectl describe pod --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "core.name" . }}"
+
+  {{- if .Values.postgresql.enabled }}
+  Database connection issues:
+    kubectl logs --namespace {{ .Release.Namespace }} deployment/{{ include "core.fullname" . }} | grep -i postgres
+  {{- end }}
+
+  {{- if .Values.kafka.enabled }}
+  Kafka connection issues:
+    kubectl logs --namespace {{ .Release.Namespace }} deployment/{{ include "core.fullname" . }} | grep -i kafka
+  {{- end }}
+
+  Check resource usage:
+    kubectl top pod --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "core.name" . }}"
+
+═══════════════════════════════════════════════════════════════════════════
+
+Need help? Visit https://github.com/OpenNMS/opennms-helm-charts/issues
+
+Happy monitoring with OpenNMS! 🎯

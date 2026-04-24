@@ -1,0 +1,204 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "postgres Values Schema",
+  "description": "Schema for validating postgres values for OpenShift deployment",
+  "properties": {
+    "replicaCount": {
+      "type": "integer",
+      "default": 1,
+      "minimum": 0,
+      "description": "Number of replicas"
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string",
+          "default": "postgres",
+          "description": "Container image repository"
+        },
+        "tag": {
+          "type": "string",
+          "default": "15-alpine",
+          "description": "Container image tag"
+        },
+        "pullPolicy": {
+          "type": "string",
+          "default": "IfNotPresent",
+          "enum": [
+            "Always",
+            "Never",
+            "IfNotPresent"
+          ],
+          "description": "Image pull policy"
+        }
+      },
+      "required": [
+        "repository",
+        "tag",
+        "pullPolicy"
+      ],
+      "description": "Container image configuration"
+    },
+    "service": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "default": "ClusterIP",
+          "description": "Service type",
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "default": 5432,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Service port"
+        }
+      },
+      "required": [
+        "type",
+        "port"
+      ],
+      "description": "Kubernetes Service configuration"
+    },
+    "database": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "default": "opennms",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+          "description": "Name"
+        },
+        "username": {
+          "type": "string",
+          "default": "opennms",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+          "description": "Username"
+        },
+        "password": {
+          "type": "string",
+          "default": "opennms",
+          "description": "Password"
+        }
+      },
+      "required": [
+        "name",
+        "username",
+        "password"
+      ],
+      "description": "Database configuration"
+    },
+    "persistence": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable this feature"
+        },
+        "size": {
+          "type": "string",
+          "default": "10Gi",
+          "pattern": "^[0-9]+[EPTGMK]i?$",
+          "description": "Size"
+        },
+        "storageClass": {
+          "type": "string",
+          "description": "Storage class name for PVC (empty string uses default storage class)"
+        }
+      },
+      "required": [
+        "enabled",
+        "size"
+      ],
+      "description": "Persistent volume configuration"
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "limits": {
+          "type": "object",
+          "properties": {
+            "cpu": {
+              "type": "string",
+              "default": "1000m",
+              "pattern": "^[0-9]+(m|\\\\.[0-9]+)?$",
+              "description": "CPU allocation"
+            },
+            "memory": {
+              "type": "string",
+              "default": "2Gi",
+              "pattern": "^[0-9]+[EPTGMK]i?$",
+              "description": "Memory allocation"
+            }
+          },
+          "required": [
+            "cpu",
+            "memory"
+          ],
+          "description": "Resource limits"
+        },
+        "requests": {
+          "type": "object",
+          "properties": {
+            "cpu": {
+              "type": "string",
+              "default": "250m",
+              "pattern": "^[0-9]+(m|\\\\.[0-9]+)?$",
+              "description": "CPU allocation"
+            },
+            "memory": {
+              "type": "string",
+              "default": "512Mi",
+              "pattern": "^[0-9]+[EPTGMK]i?$",
+              "description": "Memory allocation"
+            }
+          },
+          "required": [
+            "cpu",
+            "memory"
+          ],
+          "description": "Resource requests"
+        }
+      },
+      "required": [
+        "limits",
+        "requests"
+      ],
+      "description": "CPU and memory resource limits and requests"
+    },
+    "nodeSelector": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Node selector labels for pod assignment"
+    },
+    "tolerations": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Tolerations for pod assignment"
+    },
+    "affinity": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Affinity rules for pod assignment"
+    }
+  },
+  "required": [
+    "replicaCount",
+    "image",
+    "service",
+    "database",
+    "persistence",
+    "resources"
+  ]
+}

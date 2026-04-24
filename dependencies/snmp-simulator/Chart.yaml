@@ -1,0 +1,9 @@
+apiVersion: v2
+name: snmp-simulator
+description: SNMP Simulator (l8opensim) for OpenNMS testing and development
+
+type: application
+
+version: 0.1.0
+
+appVersion: "0.2.0"

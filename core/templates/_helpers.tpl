@@ -40,6 +40,14 @@ helm.sh/chart: {{ include "core.chart" . }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- if .Values.multiTenancy.enabled }}
+{{- if .Values.multiTenancy.tenantId }}
+app.kubernetes.io/tenant: {{ .Values.multiTenancy.tenantId | quote }}
+{{- end }}
+{{- with .Values.multiTenancy.labels }}
+{{ toYaml . }}
+{{- end }}
+{{- end }}
 {{- end }}
 
 {{/*
@@ -48,6 +56,11 @@ Selector labels
 {{- define "core.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "core.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
+{{- if .Values.multiTenancy.enabled }}
+{{- if .Values.multiTenancy.tenantId }}
+app.kubernetes.io/tenant: {{ .Values.multiTenancy.tenantId | quote }}
+{{- end }}
+{{- end }}
 {{- end }}
 
 {{/*
@@ -60,3 +73,169 @@ Create the name of the service account to use
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/*
+PostgreSQL hostname
+*/}}
+{{- define "core.postgresql.host" -}}
+{{- if .Values.postgresql.external.enabled }}
+{{- .Values.postgresql.external.host }}
+{{- else }}
+{{- printf "%s-postgresql" (include "core.fullname" .) }}
+{{- end }}
+{{- end }}
+
+{{/*
+PostgreSQL port
+*/}}
+{{- define "core.postgresql.port" -}}
+{{- if .Values.postgresql.external.enabled }}
+{{- .Values.postgresql.external.port }}
+{{- else }}
+5432
+{{- end }}
+{{- end }}
+
+{{/*
+PostgreSQL database name
+*/}}
+{{- define "core.postgresql.database" -}}
+{{- if .Values.postgresql.external.enabled }}
+{{- .Values.postgresql.external.database }}
+{{- else }}
+opennms
+{{- end }}
+{{- end }}
+
+{{/*
+PostgreSQL secret name
+*/}}
+{{- define "core.postgresql.secretName" -}}
+{{- if .Values.postgresql.auth.existingSecret -}}
+{{- .Values.postgresql.auth.existingSecret -}}
+{{- else -}}
+{{- printf "%s-postgresql" (include "core.fullname" .) -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+PostgreSQL username key in secret
+*/}}
+{{- define "core.postgresql.usernameKey" -}}
+{{- if .Values.postgresql.auth.existingSecret -}}
+{{- .Values.postgresql.auth.existingSecretUsernameKey -}}
+{{- else -}}
+username
+{{- end -}}
+{{- end -}}
+
+{{/*
+PostgreSQL password key in secret
+*/}}
+{{- define "core.postgresql.passwordKey" -}}
+{{- if .Values.postgresql.auth.existingSecret -}}
+{{- .Values.postgresql.auth.existingSecretPasswordKey -}}
+{{- else -}}
+password
+{{- end -}}
+{{- end -}}
+
+{{/*
+PostgreSQL JDBC URL
+*/}}
+{{- define "core.postgresql.jdbcUrl" -}}
+{{- if .Values.postgresql.advanced.customJdbcUrl }}
+{{- .Values.postgresql.advanced.customJdbcUrl }}
+{{- else }}
+{{- $host := include "core.postgresql.host" . -}}
+{{- $port := include "core.postgresql.port" . -}}
+{{- $database := include "core.postgresql.database" . -}}
+{{- $params := "" -}}
+{{- if .Values.postgresql.ssl.enabled }}
+{{- $params = printf "sslmode=%s" .Values.postgresql.ssl.mode -}}
+{{- end }}
+{{- if .Values.postgresql.external.parameters }}
+{{- if $params }}
+{{- $params = printf "%s&%s" $params .Values.postgresql.external.parameters -}}
+{{- else }}
+{{- $params = .Values.postgresql.external.parameters -}}
+{{- end }}
+{{- end }}
+{{- if .Values.postgresql.advanced.jdbcParameters }}
+{{- range $key, $value := .Values.postgresql.advanced.jdbcParameters }}
+{{- if $params }}
+{{- $params = printf "%s&%s=%v" $params $key $value -}}
+{{- else }}
+{{- $params = printf "%s=%v" $key $value -}}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if $params }}
+{{- printf "jdbc:postgresql://%s:%s/%s?%s" $host $port $database $params }}
+{{- else }}
+{{- printf "jdbc:postgresql://%s:%s/%s" $host $port $database }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
+Grafana configuration helpers
+*/}}
+{{- define "core.grafana.secretName" -}}
+{{- if .Values.grafana.auth.existingSecret }}
+{{- .Values.grafana.auth.existingSecret }}
+{{- else }}
+{{- printf "%s-grafana" (include "core.fullname" .) }}
+{{- end }}
+{{- end }}
+
+{{- define "core.grafana.url" -}}
+{{- .Values.grafana.url | default "http://grafana:3000" }}
+{{- end }}
+
+{{- define "core.grafana.datasourceName" -}}
+{{- .Values.grafana.datasource.name | default "OpenNMS" }}
+{{- end }}
+
+{{- define "core.grafana.datasourceType" -}}
+{{- .Values.grafana.datasource.type | default "opennms-helm-datasource" }}
+{{- end }}
+
+{{- define "core.grafana.datasourceUrl" -}}
+{{- if .Values.grafana.datasource.url }}
+{{- .Values.grafana.datasource.url }}
+{{- else }}
+{{- printf "http://%s:8980/opennms" (include "core.fullname" .) }}
+{{- end }}
+{{- end }}
+
+{{- define "core.grafana.dashboardFolder" -}}
+{{- .Values.grafana.dashboards.folder | default "OpenNMS" }}
+{{- end }}
+
+{{/*
+Kafka secret helpers
+*/}}
+{{- define "core.kafka.secretName" -}}
+{{- if .Values.kafka.auth.existingSecret -}}
+{{- .Values.kafka.auth.existingSecret -}}
+{{- else -}}
+{{- printf "%s-kafka" (include "core.fullname" .) -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "core.kafka.usernameKey" -}}
+{{- if .Values.kafka.auth.existingSecret -}}
+{{- .Values.kafka.auth.existingSecretUsernameKey -}}
+{{- else -}}
+username
+{{- end -}}
+{{- end -}}
+
+{{- define "core.kafka.passwordKey" -}}
+{{- if .Values.kafka.auth.existingSecret -}}
+{{- .Values.kafka.auth.existingSecretPasswordKey -}}
+{{- else -}}
+password
+{{- end -}}
+{{- end -}}

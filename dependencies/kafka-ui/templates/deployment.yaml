@@ -1,0 +1,107 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kafka-ui.fullname" . }}
+  labels:
+    {{- include "kafka-ui.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "kafka-ui.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "kafka-ui.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "kafka-ui.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+      - name: {{ .Chart.Name }}
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 12 }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.service.targetPort }}
+          protocol: TCP
+        livenessProbe:
+          {{- toYaml .Values.livenessProbe | nindent 12 }}
+        readinessProbe:
+          {{- toYaml .Values.readinessProbe | nindent 12 }}
+        resources:
+          {{- toYaml .Values.resources | nindent 12 }}
+        env:
+        - name: KAFKA_CLUSTERS_0_NAME
+          value: {{ .Values.kafka.clusterName | quote }}
+        - name: KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS
+          value: {{ .Values.kafka.bootstrapServers | quote }}
+        - name: KAFKA_CLUSTERS_0_SECURITYPROTOCOL
+          value: {{ .Values.kafka.securityProtocol | quote }}
+        {{- if .Values.kafka.sasl.enabled }}
+        - name: KAFKA_CLUSTERS_0_SASL_ENABLED
+          value: "true"
+        - name: KAFKA_CLUSTERS_0_SASL_MECHANISM
+          value: {{ .Values.kafka.sasl.mechanism | quote }}
+        {{- if .Values.kafka.sasl.username }}
+        - name: KAFKA_CLUSTERS_0_SASL_USERNAME
+          value: {{ .Values.kafka.sasl.username | quote }}
+        {{- end }}
+        {{- if .Values.kafka.sasl.password }}
+        - name: KAFKA_CLUSTERS_0_SASL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "kafka-ui.fullname" . }}-sasl
+              key: password
+        {{- end }}
+        {{- end }}
+        {{- if .Values.ui.brokerMetrics.enabled }}
+        - name: KAFKA_CLUSTERS_0_BROKERMETRICS_ENABLED
+          value: "true"
+        {{- end }}
+        {{- if .Values.ui.topicMetrics.enabled }}
+        - name: KAFKA_CLUSTERS_0_TOPICMETRICS_ENABLED
+          value: "true"
+        {{- end }}
+        {{- if .Values.ui.consumerGroupLag.enabled }}
+        - name: KAFKA_CLUSTERS_0_CONSUMERMETRICS_ENABLED
+          value: "true"
+        {{- end }}
+        {{- if .Values.ui.auth.enabled }}
+        - name: AUTH_TYPE
+          value: "LOGIN_FORM"
+        - name: SPRING_SECURITY_USER_NAME
+          value: {{ .Values.ui.auth.username | quote }}
+        - name: SPRING_SECURITY_USER_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "kafka-ui.fullname" . }}-auth
+              key: password
+        {{- end }}
+        {{- with .Values.env }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

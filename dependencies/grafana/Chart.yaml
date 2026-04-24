@@ -1,0 +1,18 @@
+apiVersion: v2
+name: grafana
+description: A Helm chart for Grafana with the OpenNMS plugin pre-installed
+type: application
+version: 1.0.0
+appVersion: "12.4.3"
+home: https://grafana.com
+sources:
+  - https://github.com/grafana/grafana
+  - https://hub.docker.com/r/grafana/grafana
+keywords:
+  - grafana
+  - monitoring
+  - dashboards
+  - opennms
+maintainers:
+  - name: OpenNMS
+    email: support@opennms.com

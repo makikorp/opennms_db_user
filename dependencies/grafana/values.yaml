@@ -1,0 +1,123 @@
+replicaCount: 1
+
+image:
+  repository: grafana/grafana
+  pullPolicy: IfNotPresent
+  tag: ""
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext:
+  fsGroup: 472
+  runAsGroup: 472
+  runAsUser: 472
+
+securityContext: {}
+
+service:
+  type: ClusterIP
+  port: 3000
+  targetPort: 3000
+  annotations: {}
+
+# Gateway API configuration for external HTTP/HTTPS access
+# More information: https://gateway-api.sigs.k8s.io/
+# TLS is configured on the Gateway listener. Point `name` at an existing Gateway resource.
+gateway:
+  enabled: false
+  # Name of the Gateway resource to attach to (required when enabled)
+  name: ""
+  # Namespace of the Gateway (defaults to release namespace if empty)
+  namespace: ""
+  # Optional: specific listener section name within the Gateway (e.g. "https")
+  sectionName: ""
+  hosts:
+    - grafana.example.com
+  paths:
+    - path: /
+      pathType: PathPrefix
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 256Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Grafana admin credentials
+admin:
+  user: admin
+  password: admin
+
+# Grafana plugins to install
+# The OpenNMS plugin is always installed; add extra plugins here
+plugins:
+  - opennms-opennms-app
+
+# Persistent storage for Grafana data (dashboards, plugins, db)
+persistence:
+  enabled: true
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 1Gi
+  annotations: {}
+
+# Grafana INI configuration passed as environment variables (GF_* format)
+# Keys here are merged with built-in settings; use snake_case section_key naming.
+# Example: grafana.ini [server] root_url -> GF_SERVER_ROOT_URL
+grafanaIni:
+  GF_SERVER_ROOT_URL: ""
+  GF_LOG_MODE: console
+
+# Additional environment variables
+env: []
+  # - name: GF_FEATURE_TOGGLES_ENABLE
+  #   value: "publicDashboards"
+
+# Liveliness and readiness probes
+livenessProbe:
+  httpGet:
+    path: /api/health
+    port: http
+  initialDelaySeconds: 60
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 5
+
+readinessProbe:
+  httpGet:
+    path: /api/health
+    port: http
+  initialDelaySeconds: 30
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+# Pod Disruption Budget
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1

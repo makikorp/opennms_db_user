@@ -1,0 +1,21 @@
+PostgreSQL has been deployed!
+
+Database Name: {{ .Values.database.name }}
+Username: {{ .Values.database.username }}
+
+To connect to your database:
+
+1. Get the service endpoint:
+   kubectl get svc {{ include "postgres.fullname" . }} -n {{ .Release.Namespace }}
+
+2. Port forward to access locally:
+   kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "postgres.fullname" . }} 5432:5432
+
+3. Connect with psql:
+   psql -h localhost -U {{ .Values.database.username }} -d {{ .Values.database.name }}
+
+4. From within the cluster:
+   Host: {{ include "postgres.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local
+   Port: 5432
+   Database: {{ .Values.database.name }}
+   Username: {{ .Values.database.username }}

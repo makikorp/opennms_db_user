@@ -1,0 +1,508 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "kafka Values Schema",
+  "description": "Schema for validating kafka values for OpenShift deployment",
+  "properties": {
+    "replicaCount": {
+      "type": "integer",
+      "default": 1,
+      "minimum": 0,
+      "description": "Number of replicas"
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string",
+          "default": "apache/kafka",
+          "description": "Container image repository"
+        },
+        "tag": {
+          "type": "string",
+          "default": "3.8.1",
+          "description": "Container image tag"
+        },
+        "pullPolicy": {
+          "type": "string",
+          "default": "IfNotPresent",
+          "enum": [
+            "Always",
+            "Never",
+            "IfNotPresent"
+          ],
+          "description": "Image pull policy"
+        }
+      },
+      "required": [
+        "repository",
+        "tag",
+        "pullPolicy"
+      ],
+      "description": "Container image configuration"
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Image pull secrets list"
+    },
+    "nameOverride": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+      "description": "Name override"
+    },
+    "fullnameOverride": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+      "description": "Fullname override"
+    },
+    "serviceAccount": {
+      "type": "object",
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "default": true,
+          "description": "Create this resource"
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Annotations"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+          "description": "Name"
+        }
+      },
+      "required": [
+        "create"
+      ],
+      "description": "Service account configuration"
+    },
+    "podAnnotations": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Pod annotations configuration"
+    },
+    "podSecurityContext": {
+      "type": "object",
+      "properties": {
+        "fsGroup": {
+          "type": "integer",
+          "default": 1000,
+          "description": "Fs group"
+        }
+      },
+      "required": [
+        "fsGroup"
+      ],
+      "description": "Pod security context configuration"
+    },
+    "securityContext": {
+      "type": "object",
+      "properties": {
+        "runAsUser": {
+          "type": "integer",
+          "default": 1000,
+          "description": "Run as user"
+        },
+        "runAsNonRoot": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable run as non root"
+        },
+        "allowPrivilegeEscalation": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable or disable allow privilege escalation"
+        }
+      },
+      "required": [
+        "runAsUser",
+        "runAsNonRoot",
+        "allowPrivilegeEscalation"
+      ],
+      "description": "Security context configuration"
+    },
+    "service": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "default": "ClusterIP",
+          "description": "Service type",
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "default": 9092,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Service port"
+        },
+        "nodePort": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "NodePort for external access"
+        }
+      },
+      "required": [
+        "type",
+        "port"
+      ],
+      "description": "Kubernetes Service configuration"
+    },
+    "broker": {
+      "type": "object",
+      "properties": {
+        "clusterId": {
+          "type": "string",
+          "description": "Cluster id"
+        },
+        "listeners": {
+          "type": "object",
+          "properties": {
+            "internal": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "default": "PLAINTEXT",
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+                  "description": "Name"
+                },
+                "port": {
+                  "type": "integer",
+                  "default": 9092,
+                  "minimum": 1,
+                  "maximum": 65535,
+                  "description": "Service port"
+                }
+              },
+              "required": [
+                "name",
+                "port"
+              ],
+              "description": "Internal configuration"
+            },
+            "controller": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "default": "CONTROLLER",
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+                  "description": "Name"
+                },
+                "port": {
+                  "type": "integer",
+                  "default": 9093,
+                  "minimum": 1,
+                  "maximum": 65535,
+                  "description": "Service port"
+                }
+              },
+              "required": [
+                "name",
+                "port"
+              ],
+              "description": "Controller configuration"
+            }
+          },
+          "required": [
+            "internal",
+            "controller"
+          ],
+          "description": "Listeners configuration"
+        },
+        "defaultReplicationFactor": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 0,
+          "description": "Default replication factor"
+        },
+        "minInsyncReplicas": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 0,
+          "description": "Min insync replicas"
+        },
+        "numPartitions": {
+          "type": "integer",
+          "default": 3,
+          "description": "Num partitions"
+        },
+        "logRetentionHours": {
+          "type": "integer",
+          "default": 168,
+          "description": "Log retention hours"
+        },
+        "logSegmentBytes": {
+          "type": "string",
+          "default": "1073741824",
+          "pattern": "^[0-9]+(m|\\\\.[0-9]+)?$",
+          "description": "Log segment bytes"
+        },
+        "autoCreateTopics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable auto create topics"
+        },
+        "deleteTopicEnable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable delete topic enable"
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Config configuration"
+        }
+      },
+      "required": [
+        "listeners",
+        "defaultReplicationFactor",
+        "minInsyncReplicas",
+        "numPartitions",
+        "logRetentionHours",
+        "logSegmentBytes",
+        "autoCreateTopics",
+        "deleteTopicEnable"
+      ],
+      "description": "Broker configuration"
+    },
+    "persistence": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable this feature"
+        },
+        "storageClass": {
+          "type": "string",
+          "description": "Storage class name for PVC (empty string uses default storage class)"
+        },
+        "accessMode": {
+          "type": "string",
+          "default": "ReadWriteOnce",
+          "description": "Access mode"
+        },
+        "size": {
+          "type": "string",
+          "default": "20Gi",
+          "pattern": "^[0-9]+[EPTGMK]i?$",
+          "description": "Size"
+        },
+        "existingClaim": {
+          "type": "string",
+          "description": "Existing claim"
+        }
+      },
+      "required": [
+        "enabled",
+        "accessMode",
+        "size"
+      ],
+      "description": "Persistent volume configuration"
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "limits": {
+          "type": "object",
+          "properties": {
+            "cpu": {
+              "type": "string",
+              "default": "2000m",
+              "pattern": "^[0-9]+(m|\\\\.[0-9]+)?$",
+              "description": "CPU allocation"
+            },
+            "memory": {
+              "type": "string",
+              "default": "4Gi",
+              "pattern": "^[0-9]+[EPTGMK]i?$",
+              "description": "Memory allocation"
+            }
+          },
+          "required": [
+            "cpu",
+            "memory"
+          ],
+          "description": "Resource limits"
+        },
+        "requests": {
+          "type": "object",
+          "properties": {
+            "cpu": {
+              "type": "string",
+              "default": "500m",
+              "pattern": "^[0-9]+(m|\\\\.[0-9]+)?$",
+              "description": "CPU allocation"
+            },
+            "memory": {
+              "type": "string",
+              "default": "2Gi",
+              "pattern": "^[0-9]+[EPTGMK]i?$",
+              "description": "Memory allocation"
+            }
+          },
+          "required": [
+            "cpu",
+            "memory"
+          ],
+          "description": "Resource requests"
+        }
+      },
+      "required": [
+        "limits",
+        "requests"
+      ],
+      "description": "CPU and memory resource limits and requests"
+    },
+    "livenessProbe": {
+      "type": "object",
+      "properties": {
+        "tcpSocket": {
+          "type": "object",
+          "properties": {
+            "port": {
+              "type": "integer",
+              "default": 9092,
+              "minimum": 1,
+              "maximum": 65535,
+              "description": "Service port"
+            }
+          },
+          "required": [
+            "port"
+          ],
+          "description": "Tcp socket configuration"
+        },
+        "initialDelaySeconds": {
+          "type": "integer",
+          "default": 60,
+          "description": "Initial delay seconds"
+        },
+        "periodSeconds": {
+          "type": "integer",
+          "default": 10,
+          "description": "Period seconds"
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "default": 5,
+          "description": "Timeout seconds"
+        },
+        "failureThreshold": {
+          "type": "integer",
+          "default": 6,
+          "description": "Failure threshold"
+        }
+      },
+      "required": [
+        "tcpSocket",
+        "initialDelaySeconds",
+        "periodSeconds",
+        "timeoutSeconds",
+        "failureThreshold"
+      ],
+      "description": "Liveness probe configuration"
+    },
+    "readinessProbe": {
+      "type": "object",
+      "properties": {
+        "tcpSocket": {
+          "type": "object",
+          "properties": {
+            "port": {
+              "type": "integer",
+              "default": 9092,
+              "minimum": 1,
+              "maximum": 65535,
+              "description": "Service port"
+            }
+          },
+          "required": [
+            "port"
+          ],
+          "description": "Tcp socket configuration"
+        },
+        "initialDelaySeconds": {
+          "type": "integer",
+          "default": 30,
+          "description": "Initial delay seconds"
+        },
+        "periodSeconds": {
+          "type": "integer",
+          "default": 10,
+          "description": "Period seconds"
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "default": 5,
+          "description": "Timeout seconds"
+        },
+        "failureThreshold": {
+          "type": "integer",
+          "default": 3,
+          "description": "Failure threshold"
+        }
+      },
+      "required": [
+        "tcpSocket",
+        "initialDelaySeconds",
+        "periodSeconds",
+        "timeoutSeconds",
+        "failureThreshold"
+      ],
+      "description": "Readiness probe configuration"
+    },
+    "nodeSelector": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Node selector labels for pod assignment"
+    },
+    "tolerations": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Tolerations for pod assignment"
+    },
+    "affinity": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Affinity rules for pod assignment"
+    },
+    "env": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Env list"
+    }
+  },
+  "required": [
+    "replicaCount",
+    "image",
+    "serviceAccount",
+    "podSecurityContext",
+    "securityContext",
+    "service",
+    "broker",
+    "persistence",
+    "resources",
+    "livenessProbe",
+    "readinessProbe"
+  ]
+}

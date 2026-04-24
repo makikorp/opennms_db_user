@@ -1,0 +1,50 @@
+{{- if .Values.scc.create -}}
+apiVersion: security.openshift.io/v1
+kind: SecurityContextConstraints
+metadata:
+  name: {{ include "core.fullname" . }}-scc
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+  {{- with .Values.scc.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+allowHostDirVolumePlugin: false
+allowHostIPC: false
+allowHostNetwork: false
+allowHostPID: false
+allowHostPorts: false
+allowPrivilegeEscalation: false
+allowPrivilegedContainer: false
+allowedCapabilities: []
+defaultAddCapabilities: []
+fsGroup:
+  type: MustRunAs
+  ranges:
+    - min: {{ .Values.scc.fsGroup.min }}
+      max: {{ .Values.scc.fsGroup.max }}
+priority: {{ .Values.scc.priority }}
+readOnlyRootFilesystem: false
+requiredDropCapabilities:
+  - KILL
+  - MKNOD
+  - SETUID
+  - SETGID
+runAsUser:
+  type: MustRunAsRange
+  uidRangeMin: {{ .Values.scc.runAsUser.min }}
+  uidRangeMax: {{ .Values.scc.runAsUser.max }}
+seLinuxContext:
+  type: MustRunAs
+supplementalGroups:
+  type: RunAsAny
+volumes:
+  - configMap
+  - downwardAPI
+  - emptyDir
+  - persistentVolumeClaim
+  - projected
+  - secret
+users:
+  - system:serviceaccount:{{ .Release.Namespace }}:{{ include "core.serviceAccountName" . }}
+{{- end }}

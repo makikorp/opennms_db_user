@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "core.fullname" . }}-postgresql-config
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+data:
+  # PostgreSQL connection configuration
+  POSTGRES_HOST: {{ include "core.postgresql.host" . | quote }}
+  POSTGRES_PORT: {{ include "core.postgresql.port" . | quote }}
+  POSTGRES_DB: {{ include "core.postgresql.database" . | quote }}
+  {{- if .Values.postgresql.ssl.enabled }}
+  POSTGRES_SSL_MODE: {{ .Values.postgresql.ssl.mode | quote }}
+  {{- end }}
+  {{- if .Values.postgresql.connectionPool }}
+  POSTGRES_POOL_MIN: {{ .Values.postgresql.connectionPool.minSize | quote }}
+  POSTGRES_POOL_MAX: {{ .Values.postgresql.connectionPool.maxSize | quote }}
+  POSTGRES_POOL_TIMEOUT: {{ .Values.postgresql.connectionPool.timeout | quote }}
+  {{- end }}
+  {{- if .Values.postgresql.external.parameters }}
+  POSTGRES_PARAMETERS: {{ .Values.postgresql.external.parameters | quote }}
+  {{- end }}
+  # JDBC connection URL (without credentials)
+  POSTGRES_JDBC_URL: {{ include "core.postgresql.jdbcUrl" . | quote }}

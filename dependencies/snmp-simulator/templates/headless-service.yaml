@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "snmp-simulator.fullname" . }}-headless
+  labels:
+    {{- include "snmp-simulator.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  sessionAffinity: None
+  selector:
+    {{- include "snmp-simulator.selectorLabels" . | nindent 4 }}

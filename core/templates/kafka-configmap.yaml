@@ -1,0 +1,145 @@
+{{- if .Values.kafka.enabled -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "core.fullname" . }}-kafka-config
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+data:
+  kafka.properties: |
+    # Disable embedded ActiveMQ broker
+    org.opennms.activemq.broker.disable=true
+
+    # Use Kafka for IPC strategy
+    org.opennms.core.ipc.strategy=kafka
+
+    # Common Kafka Configuration (applies to all modules unless overridden)
+    org.opennms.core.ipc.kafka.bootstrap.servers={{ .Values.kafka.bootstrapServers }}
+    {{- if .Values.kafka.ssl.enabled }}
+    org.opennms.core.ipc.kafka.security.protocol={{ .Values.kafka.ssl.protocol }}
+    {{- end }}
+    {{- if .Values.kafka.auth.mechanism }}
+    org.opennms.core.ipc.kafka.sasl.mechanism={{ .Values.kafka.auth.mechanism }}
+    org.opennms.core.ipc.kafka.sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="{{ .Values.kafka.auth.username }}" password="{{ .Values.kafka.auth.password }}";
+    {{- end }}
+    {{- if .Values.kafka.advanced.requestTimeoutMs }}
+    org.opennms.core.ipc.kafka.request.timeout.ms={{ .Values.kafka.advanced.requestTimeoutMs }}
+    {{- end }}
+    {{- if .Values.kafka.advanced.sessionTimeoutMs }}
+    org.opennms.core.ipc.kafka.session.timeout.ms={{ .Values.kafka.advanced.sessionTimeoutMs }}
+    {{- end }}
+    {{- range $key, $value := .Values.kafka.advanced.properties }}
+    org.opennms.core.ipc.kafka.{{ $key }}={{ $value }}
+    {{- end }}
+
+    # TWIN Module Configuration
+    org.opennms.core.ipc.twin.kafka.bootstrap.servers={{ .Values.kafka.bootstrapServers }}
+    {{- if .Values.kafka.ssl.enabled }}
+    org.opennms.core.ipc.twin.kafka.security.protocol={{ .Values.kafka.ssl.protocol }}
+    {{- end }}
+    {{- if .Values.kafka.auth.mechanism }}
+    org.opennms.core.ipc.twin.kafka.sasl.mechanism={{ .Values.kafka.auth.mechanism }}
+    org.opennms.core.ipc.twin.kafka.sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="{{ .Values.kafka.auth.username }}" password="{{ .Values.kafka.auth.password }}";
+    {{- end }}
+
+    # SINK Module Configuration
+    org.opennms.core.ipc.sink.initialSleepTime=60000
+    org.opennms.core.ipc.sink.kafka.bootstrap.servers={{ .Values.kafka.bootstrapServers }}
+    {{- if .Values.kafka.ssl.enabled }}
+    org.opennms.core.ipc.sink.kafka.security.protocol={{ .Values.kafka.ssl.protocol }}
+    {{- end }}
+    {{- if .Values.kafka.auth.mechanism }}
+    org.opennms.core.ipc.sink.kafka.sasl.mechanism={{ .Values.kafka.auth.mechanism }}
+    org.opennms.core.ipc.sink.kafka.sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="{{ .Values.kafka.auth.username }}" password="{{ .Values.kafka.auth.password }}";
+    {{- end }}
+
+    # SINK Consumer Configuration
+    org.opennms.core.ipc.sink.kafka.session.timeout.ms=30000
+    org.opennms.core.ipc.sink.kafka.max.poll.records=50
+    org.opennms.core.ipc.sink.kafka.auto.offset.reset={{ .Values.kafka.consumer.autoOffsetReset }}
+    org.opennms.core.ipc.sink.kafka.group.id={{ .Values.kafka.consumer.groupId }}-sink
+    {{- if .Values.kafka.consumer.enableAutoCommit }}
+    org.opennms.core.ipc.sink.kafka.enable.auto.commit=true
+    {{- else }}
+    org.opennms.core.ipc.sink.kafka.enable.auto.commit=false
+    {{- end }}
+    {{- range $key, $value := .Values.kafka.consumer.properties }}
+    org.opennms.core.ipc.sink.kafka.{{ $key }}={{ $value }}
+    {{- end }}
+
+    # SINK Producer Configuration
+    {{- if .Values.kafka.producer.acks }}
+    org.opennms.core.ipc.sink.kafka.acks={{ .Values.kafka.producer.acks }}
+    {{- end }}
+    {{- if .Values.kafka.producer.compressionType }}
+    org.opennms.core.ipc.sink.kafka.compression.type={{ .Values.kafka.producer.compressionType }}
+    {{- end }}
+    {{- range $key, $value := .Values.kafka.producer.properties }}
+    org.opennms.core.ipc.sink.kafka.{{ $key }}={{ $value }}
+    {{- end }}
+
+    # RPC Module Configuration
+    org.opennms.core.ipc.rpc.kafka.bootstrap.servers={{ .Values.kafka.bootstrapServers }}
+    org.opennms.core.ipc.rpc.kafka.ttl=30000
+    org.opennms.core.ipc.rpc.kafka.single-topic=true
+    {{- if .Values.kafka.ssl.enabled }}
+    org.opennms.core.ipc.rpc.kafka.security.protocol={{ .Values.kafka.ssl.protocol }}
+    {{- end }}
+    {{- if .Values.kafka.auth.mechanism }}
+    org.opennms.core.ipc.rpc.kafka.sasl.mechanism={{ .Values.kafka.auth.mechanism }}
+    org.opennms.core.ipc.rpc.kafka.sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="{{ .Values.kafka.auth.username }}" password="{{ .Values.kafka.auth.password }}";
+    {{- end }}
+
+    # RPC Consumer Configuration
+    org.opennms.core.ipc.rpc.kafka.request.timeout.ms=30000
+    org.opennms.core.ipc.rpc.kafka.session.timeout.ms=30000
+    org.opennms.core.ipc.rpc.kafka.max.poll.records=50
+    org.opennms.core.ipc.rpc.kafka.auto.offset.reset=latest
+    org.opennms.core.ipc.rpc.kafka.group.id={{ .Values.kafka.consumer.groupId }}-rpc
+
+    # RPC Producer Configuration
+    org.opennms.core.ipc.rpc.kafka.acks=0
+    org.opennms.core.ipc.rpc.kafka.linger.ms=5
+  
+  # Kafka bootstrap servers
+  KAFKA_BOOTSTRAP_SERVERS: {{ .Values.kafka.bootstrapServers | quote }}
+  
+  # Topic names
+  KAFKA_TOPIC_EVENTS: {{ .Values.kafka.topics.events | quote }}
+  KAFKA_TOPIC_ALARMS: {{ .Values.kafka.topics.alarms | quote }}
+  KAFKA_TOPIC_NODES: {{ .Values.kafka.topics.nodes | quote }}
+  KAFKA_TOPIC_METRICS: {{ .Values.kafka.topics.metrics | quote }}
+  
+  # Producer configuration
+  KAFKA_PRODUCER_ACKS: {{ .Values.kafka.producer.acks | quote }}
+  KAFKA_PRODUCER_RETRIES: {{ .Values.kafka.producer.retries | quote }}
+  KAFKA_PRODUCER_BATCH_SIZE: {{ .Values.kafka.producer.batchSize | quote }}
+  KAFKA_PRODUCER_LINGER_MS: {{ .Values.kafka.producer.lingerMs | quote }}
+  KAFKA_PRODUCER_COMPRESSION_TYPE: {{ .Values.kafka.producer.compressionType | quote }}
+  
+  # Consumer configuration
+  KAFKA_CONSUMER_GROUP_ID: {{ .Values.kafka.consumer.groupId | quote }}
+  KAFKA_CONSUMER_AUTO_OFFSET_RESET: {{ .Values.kafka.consumer.autoOffsetReset | quote }}
+  KAFKA_CONSUMER_ENABLE_AUTO_COMMIT: {{ .Values.kafka.consumer.enableAutoCommit | quote }}
+  KAFKA_CONSUMER_MAX_POLL_RECORDS: {{ .Values.kafka.consumer.maxPollRecords | quote }}
+  
+  # SSL/Security configuration
+  KAFKA_SECURITY_PROTOCOL: {{ .Values.kafka.ssl.protocol | quote }}
+  {{- if .Values.kafka.ssl.enabled }}
+  KAFKA_SSL_ENDPOINT_IDENTIFICATION: {{ .Values.kafka.ssl.endpointIdentification | quote }}
+  {{- end }}
+  
+  {{- if .Values.kafka.auth.mechanism }}
+  KAFKA_SASL_MECHANISM: {{ .Values.kafka.auth.mechanism | quote }}
+  {{- end }}
+  
+  # Advanced settings
+  KAFKA_CLIENT_ID: {{ printf "%s-%s" .Values.kafka.advanced.clientIdPrefix .Release.Name | quote }}
+  KAFKA_REQUEST_TIMEOUT_MS: {{ .Values.kafka.advanced.requestTimeoutMs | quote }}
+  KAFKA_SESSION_TIMEOUT_MS: {{ .Values.kafka.advanced.sessionTimeoutMs | quote }}
+  
+  # Additional custom topics
+  {{- range $key, $value := .Values.kafka.topics.custom }}
+  KAFKA_TOPIC_{{ $key | upper }}: {{ $value | quote }}
+  {{- end }}
+{{- end }}

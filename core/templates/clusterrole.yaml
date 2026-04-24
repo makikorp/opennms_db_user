@@ -1,0 +1,72 @@
+{{- if .Values.rbac.create -}}
+{{- if eq .Values.multiTenancy.rbacScope "namespace" -}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "core.fullname" . }}-role
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+  {{- with .Values.rbac.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+rules:
+{{- if .Values.rbac.rules }}
+  {{- toYaml .Values.rbac.rules | nindent 2 }}
+{{- else }}
+  # Namespace-scoped rules for multi-tenancy
+  # Read access to pods for service discovery
+  - apiGroups: [""]
+    resources: ["pods", "services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+  # Read ConfigMaps and Secrets if needed for dynamic configuration
+  {{- if .Values.rbac.allowConfigMapAccess }}
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]
+  {{- end }}
+  {{- if .Values.rbac.allowSecretAccess }}
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch"]
+  {{- end }}
+{{- end }}
+{{- else }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "core.fullname" . }}-clusterrole
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+  {{- with .Values.rbac.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+rules:
+{{- if .Values.rbac.rules }}
+  {{- toYaml .Values.rbac.rules | nindent 2 }}
+{{- else }}
+  # Default cluster-scoped rules for OpenNMS Core
+  # Read access to pods for service discovery
+  - apiGroups: [""]
+    resources: ["pods", "services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+  # Read access to nodes for monitoring
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+  # Read ConfigMaps and Secrets if needed for dynamic configuration
+  {{- if .Values.rbac.allowConfigMapAccess }}
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]
+  {{- end }}
+  {{- if .Values.rbac.allowSecretAccess }}
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch"]
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+

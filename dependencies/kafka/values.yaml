@@ -1,0 +1,125 @@
+# Default values for kafka chart
+# Single-node Kafka deployment suitable for development and testing
+
+replicaCount: 1
+
+image:
+  repository: apache/kafka
+  tag: "3.8.1"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext:
+  fsGroup: 1000
+
+securityContext:
+  runAsUser: 1000
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+
+service:
+  type: ClusterIP
+  port: 9092
+  # NodePort for external access (only used if type is NodePort)
+  nodePort: null
+
+# Kafka broker configuration
+broker:
+  # Cluster ID - auto-generated if not set
+  clusterId: ""
+  
+  # Listeners configuration
+  listeners:
+    # Internal listener for Kubernetes services
+    internal:
+      name: PLAINTEXT
+      port: 9092
+    # Controller listener for KRaft mode
+    controller:
+      name: CONTROLLER
+      port: 9093
+  
+  # Default replication factor for auto-created topics
+  defaultReplicationFactor: 1
+  
+  # Minimum in-sync replicas
+  minInsyncReplicas: 1
+  
+  # Number of partitions for auto-created topics
+  numPartitions: 3
+  
+  # Log retention hours
+  logRetentionHours: 168  # 7 days
+  
+  # Log segment bytes (1GB)
+  logSegmentBytes: "1073741824"
+  
+  # Auto create topics
+  autoCreateTopics: true
+  
+  # Delete topic enable
+  deleteTopicEnable: true
+  
+  # Additional broker configuration
+  config: {}
+    # log.cleanup.policy: "delete"
+    # compression.type: "producer"
+
+# Persistence for Kafka data
+persistence:
+  enabled: true
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 20Gi
+  # Existing PVC name (if set, persistence.enabled must be true)
+  existingClaim: ""
+
+# Resource limits and requests
+resources:
+  limits:
+    cpu: 2000m
+    memory: 4Gi
+  requests:
+    cpu: 500m
+    memory: 2Gi
+
+# Liveness and readiness probes
+livenessProbe:
+  tcpSocket:
+    port: 9092
+  initialDelaySeconds: 60
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 6
+
+readinessProbe:
+  tcpSocket:
+    port: 9092
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}
+
+# Environment variables
+env: []
+  # - name: KAFKA_HEAP_OPTS
+  #   value: "-Xmx2G -Xms2G"

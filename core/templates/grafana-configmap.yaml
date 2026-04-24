@@ -1,0 +1,52 @@
+{{- if .Values.grafana.enabled -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "core.fullname" . }}-grafana
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+  {{- with .Values.grafana.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+data:
+  # Grafana server URL
+  GRAFANA_URL: {{ include "core.grafana.url" . | quote }}
+  
+  # Datasource configuration
+  {{- if .Values.grafana.datasource.enabled }}
+  GRAFANA_DATASOURCE_ENABLED: "true"
+  GRAFANA_DATASOURCE_NAME: {{ include "core.grafana.datasourceName" . | quote }}
+  GRAFANA_DATASOURCE_TYPE: {{ include "core.grafana.datasourceType" . | quote }}
+  GRAFANA_DATASOURCE_URL: {{ include "core.grafana.datasourceUrl" . | quote }}
+  GRAFANA_DATASOURCE_ACCESS: {{ .Values.grafana.datasource.access | default "proxy" | quote }}
+  GRAFANA_DATASOURCE_IS_DEFAULT: {{ .Values.grafana.datasource.isDefault | default true | quote }}
+  {{- if .Values.grafana.datasource.jsonData }}
+  GRAFANA_DATASOURCE_JSON_DATA: {{ .Values.grafana.datasource.jsonData | toJson | quote }}
+  {{- end }}
+  {{- end }}
+  
+  # Dashboard provisioning configuration
+  {{- if .Values.grafana.dashboards.enabled }}
+  GRAFANA_DASHBOARDS_ENABLED: "true"
+  GRAFANA_DASHBOARD_FOLDER: {{ include "core.grafana.dashboardFolder" . | quote }}
+  {{- if .Values.grafana.dashboards.uids }}
+  GRAFANA_DASHBOARD_UIDS: {{ .Values.grafana.dashboards.uids | join "," | quote }}
+  {{- end }}
+  GRAFANA_DASHBOARD_REFRESH_INTERVAL: {{ .Values.grafana.dashboards.refreshInterval | default "5m" | quote }}
+  {{- end }}
+  
+  # Plugin configuration
+  {{- if .Values.grafana.plugin.autoInstall }}
+  GRAFANA_PLUGIN_AUTO_INSTALL: "true"
+  GRAFANA_PLUGIN_VERSION: {{ .Values.grafana.plugin.version | default "latest" | quote }}
+  GRAFANA_PLUGIN_INSTALL_TIMEOUT: {{ .Values.grafana.plugin.installTimeout | default "5m" | quote }}
+  {{- end }}
+  
+  # Advanced settings
+  GRAFANA_API_TIMEOUT: {{ .Values.grafana.advanced.timeout | default 30 | quote }}
+  GRAFANA_TLS_SKIP_VERIFY: {{ .Values.grafana.advanced.tlsSkipVerify | default false | quote }}
+  {{- if .Values.grafana.advanced.headers }}
+  GRAFANA_API_HEADERS: {{ .Values.grafana.advanced.headers | toJson | quote }}
+  {{- end }}
+{{- end }}

@@ -1,14 +1,17 @@
-# Default values for OpenNMS Core.
+# Default values for core.
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
 
 # This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
 replicaCount: 1
 
-# This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/
+# Container image configuration
+# More information: https://kubernetes.io/docs/concepts/containers/images/
 image:
+  # Public repository (default for development)
+  # For private registry: gcr.io/my-project/opennms-horizon or docker.io/mycompany/opennms-horizon
   repository: opennms/horizon
-  # This sets the pull policy for images.
+  # Image pull policy - IfNotPresent (recommended), Always, or Never
   pullPolicy: IfNotPresent
   # Image tag/version - set specific version or leave empty to use Chart appVersion
   # - Set a value (e.g., "36.0.0") to override the chart version
@@ -16,11 +19,284 @@ image:
   # - This allows keeping image version in sync with chart version without modifying values
   tag: ""
 
-# This is for the secretes for pulling an image from a private repository more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
+# Image pull secrets for private registries
+# More information: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
+# For public images (default): leave empty []
+# For private registry:
+#   - Create secret: kubectl create secret docker-registry my-secret \
+#     --docker-server=docker.io --docker-username=user --docker-password=pwd --docker-email=user@example.com -n opennms
+#   - Then set: imagePullSecrets: [{name: my-secret}]
 imagePullSecrets: []
 # This is to override the chart name.
 nameOverride: ""
 fullnameOverride: ""
+
+# Multi-tenancy configuration
+# Enable this when deploying multiple OpenNMS instances in the same cluster
+multiTenancy:
+  # Enable multi-tenancy mode
+  # When enabled, uses namespace-scoped RBAC and adds tenant labels
+  enabled: false
+  
+  # Tenant identifier (e.g., "tenant-alpha", "customer-acme")
+  # Used for labeling and resource naming
+  tenantId: ""
+  
+  # RBAC scope: "cluster" or "namespace"
+  # - cluster: Uses ClusterRole and ClusterRoleBinding (default, single-tenant)
+  # - namespace: Uses Role and RoleBinding (multi-tenant)
+  rbacScope: "cluster"
+  
+  # Enable network isolation between tenants
+  # Requires network policy support in your cluster (Calico, Cilium, etc.)
+  networkIsolation: false
+  
+  # Additional labels to add to all resources for tenant identification
+  # Useful for cost tracking, monitoring, and resource management
+  labels: {}
+    # tenant: "tenant-alpha"
+    # environment: "production"
+    # costCenter: "engineering"
+    # businessUnit: "platform"
+
+# OpenNMS Core admin credentials
+# Required for user provisioning and other administrative tasks
+adminPassword: "admin"
+
+# PostgreSQL database configuration
+# More information: https://www.opennms.com/docs/
+# PostgreSQL is required and must be an external instance
+postgresql:
+  # PostgreSQL is always required; set to false to use external instance
+  enabled: false
+  
+  # External PostgreSQL instance
+  external:
+    # Use an external PostgreSQL instance
+    enabled: true
+    # Hostname of the external PostgreSQL server
+    host: ""
+    # Port of the PostgreSQL server
+    port: 5432
+    # Database name
+    database: opennms
+    # Connection parameters (e.g., sslmode, connect_timeout)
+    parameters: ""
+  
+  
+  # Authentication configuration
+  auth:
+    # Username for PostgreSQL
+    username: opennms
+    # Password for PostgreSQL - stored in a Secret
+    # WARNING: Storing passwords in values.yaml is not recommended for production
+    password: ""
+    # Name of existing secret containing PostgreSQL credentials
+    # If set, password field is ignored. Secret should contain keys: username, password
+    existingSecret: ""
+    # Key in the existing secret that contains the username
+    existingSecretUsernameKey: "username"
+    # Key in the existing secret that contains the password
+    existingSecretPasswordKey: "password"
+  
+  # PostgreSQL connection pool settings
+  connectionPool:
+    # Minimum pool size
+    minSize: 10
+    # Maximum pool size
+    maxSize: 50
+    # Connection timeout in seconds
+    timeout: 30
+  
+  # SSL/TLS configuration
+  ssl:
+    # Enable SSL connection
+    enabled: false
+    # SSL mode (disable, allow, prefer, require, verify-ca, verify-full)
+    mode: "prefer"
+    # Name of secret containing SSL certificates
+    # Secret should contain: ca.crt, client.crt, client.key
+    certificatesSecret: ""
+  
+  # Advanced settings
+  advanced:
+    # Additional JDBC parameters as key-value pairs
+    # Example: {ApplicationName: "opennms-core", loginTimeout: "10"}
+    jdbcParameters: {}
+    # Custom JDBC URL (overrides all other settings if provided)
+    customJdbcUrl: ""
+
+# Kafka message streaming configuration
+# More information: https://kafka.apache.org/documentation/
+kafka:
+  # Enable or disable Kafka integration
+  enabled: false
+  
+  # Kafka bootstrap servers
+  bootstrapServers: ""
+  # Example: "kafka-1.example.com:9092,kafka-2.example.com:9092,kafka-3.example.com:9092"
+  
+  # Topic configuration for OpenNMS
+  topics:
+    # Events topic
+    events: "opennms-events"
+    # Alarms topic
+    alarms: "opennms-alarms"
+    # Nodes topic
+    nodes: "opennms-nodes"
+    # Metrics topic (for Sentinel)
+    metrics: "opennms-metrics"
+    # Additional custom topics
+    custom: {}
+  
+  # Producer configuration
+  producer:
+    # Acknowledgment mode (all, 1, 0)
+    acks: "all"
+    # Retries
+    retries: 3
+    # Batch size in bytes
+    batchSize: 16384
+    # Linger time in ms
+    lingerMs: 1
+    # Compression type (none, gzip, snappy, lz4, zstd)
+    compressionType: "gzip"
+    # Additional producer properties
+    properties: {}
+  
+  # Consumer configuration
+  consumer:
+    # Consumer group ID
+    groupId: "opennms-core"
+    # Auto offset reset (earliest, latest, none)
+    autoOffsetReset: "latest"
+    # Enable auto commit
+    enableAutoCommit: true
+    # Max poll records
+    maxPollRecords: 500
+    # Additional consumer properties
+    properties: {}
+  
+  # Authentication configuration
+  auth:
+    # Authentication mechanism (PLAIN, SCRAM-SHA-256, SCRAM-SHA-512)
+    mechanism: ""
+    # Username for SASL authentication
+    username: ""
+    # Password for SASL authentication
+    password: ""
+    # Name of existing secret containing Kafka credentials
+    # Secret should contain keys: username, password
+    existingSecret: ""
+    # Key in the existing secret that contains the username
+    existingSecretUsernameKey: "username"
+    # Key in the existing secret that contains the password
+    existingSecretPasswordKey: "password"
+  
+  # SSL/TLS configuration
+  ssl:
+    # Enable SSL
+    enabled: false
+    # Security protocol (PLAINTEXT, SSL, SASL_PLAINTEXT, SASL_SSL)
+    protocol: "PLAINTEXT"
+    # Endpoint identification algorithm (https, "" for disable)
+    endpointIdentification: "https"
+    # Name of secret containing SSL certificates
+    # Secret should contain: ca.crt, client.crt, client.key, truststore.jks, keystore.jks
+    certificatesSecret: ""
+    # Truststore password (if using JKS)
+    truststorePassword: ""
+    # Keystore password (if using JKS)
+    keystorePassword: ""
+    # Existing secret for keystore/truststore passwords
+    existingPasswordSecret: ""
+  
+  # Advanced settings
+  advanced:
+    # Client ID prefix
+    clientIdPrefix: "opennms-core"
+    # Request timeout in ms
+    requestTimeoutMs: 30000
+    # Session timeout in ms
+    sessionTimeoutMs: 10000
+    # Additional Kafka properties as key-value pairs
+    properties: {}
+
+# Grafana configuration for dashboards and visualization
+# More information: https://grafana.com/docs/
+grafana:
+  # Enable Grafana integration
+  enabled: false
+  
+  # Grafana server connection
+  # URL of the Grafana instance
+  url: "http://grafana:3000"
+  
+  # Authentication configuration
+  auth:
+    # API token for Grafana authentication (recommended for production)
+    apiToken: ""
+    # Basic authentication credentials (alternative to API token)
+    username: "admin"
+    password: ""
+    # Name of existing secret containing Grafana credentials
+    # Expected keys: apiToken (or username and password)
+    existingSecret: ""
+    # Keys in the existing secret
+    existingSecretApiTokenKey: "apiToken"
+    existingSecretUsernameKey: "username"
+    existingSecretPasswordKey: "password"
+  
+  # Datasource configuration
+  datasource:
+    # Auto-provision OpenNMS datasource in Grafana
+    enabled: true
+    # Datasource name
+    name: "OpenNMS"
+    # Datasource type/plugin ID
+    type: "opennms-helm-datasource"
+    # URL to access OpenNMS from Grafana
+    # If empty, uses the core service URL
+    url: ""
+    # Access mode: proxy (through Grafana) or direct (from browser)
+    access: "proxy"
+    # Set as default datasource
+    isDefault: true
+    # Additional datasource JSON data
+    jsonData: {}
+  
+  # Dashboard provisioning
+  dashboards:
+    # Auto-provision dashboards
+    enabled: true
+    # Folder to organize dashboards in Grafana
+    folder: "OpenNMS"
+    # List of dashboard UIDs to provision
+    uids:
+      - "opennms-overview"
+      - "opennms-performance-metrics"
+      - "opennms-alarms"
+      - "opennms-events"
+    # Refresh interval for auto-provisioning
+    refreshInterval: "5m"
+  
+  # OpenNMS Helm plugin configuration
+  plugin:
+    # Plugin version to use
+    version: "latest"
+    # Auto-install plugin on startup
+    autoInstall: true
+    # Plugin installation timeout
+    installTimeout: "5m"
+  
+  # Advanced settings
+  advanced:
+    # Timeout for Grafana API calls (in seconds)
+    timeout: 30
+    # Verify SSL certificates
+    tlsSkipVerify: false
+    # Additional headers for Grafana API requests
+    headers: {}
 
 # This section builds out the service account more information can be found here: https://kubernetes.io/docs/concepts/security/service-accounts/
 serviceAccount:
@@ -33,6 +309,43 @@ serviceAccount:
   # The name of the service account to use.
   # If not set and create is true, a name is generated using the fullname template
   name: ""
+
+# This section is for OpenShift SecurityContextConstraints (SCC)
+# More information: https://docs.openshift.com/container-platform/latest/authentication/managing-security-context-constraints.html
+scc:
+  # Specifies whether an SCC should be created
+  create: false
+  # Annotations to add to the SCC
+  annotations: {}
+  # Priority for the SCC (null means no priority)
+  priority: null
+  # UID range configuration
+  runAsUser:
+    min: 1000
+    max: 65535
+  # File system group configuration
+  fsGroup:
+    min: 1000
+    max: 65535
+
+# This section is for RBAC (Role-Based Access Control)
+# More information: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+rbac:
+  # Specifies whether RBAC resources should be created
+  create: false
+  # Annotations to add to the RBAC resources
+  annotations: {}
+  # Allow read access to ConfigMaps (useful for dynamic configuration)
+  allowConfigMapAccess: false
+  # Allow read access to Secrets (use with caution)
+  allowSecretAccess: false
+  # Custom rules - if specified, will override default rules
+  # Example:
+  # rules:
+  #   - apiGroups: [""]
+  #     resources: ["pods"]
+  #     verbs: ["get", "list"]
+  rules: []
 
 # This is for setting Kubernetes Annotations to a Pod.
 # For more information checkout: https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/
@@ -57,24 +370,94 @@ service:
   # This sets the service type more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types
   type: ClusterIP
   # This sets the ports more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/#field-spec-ports
-  port: 80
+  port: 8980
 
-# This block is for setting up the ingress for more information can be found here: https://kubernetes.io/docs/concepts/services-networking/ingress/
-ingress:
+# OpenShift Route configuration (alternative to Ingress for OpenShift)
+# More information: https://docs.openshift.com/container-platform/latest/networking/routes/route-configuration.html
+route:
   enabled: false
-  className: ""
+  # Host for the route (optional, will be auto-generated if not specified)
+  host: ""
+  # Path for the route
+  path: ""
+  # Annotations for the route
   annotations: {}
-    # kubernetes.io/ingress.class: nginx
-    # kubernetes.io/tls-acme: "true"
+  # TLS configuration for the route
+  # tls:
+  #   termination: edge
+  #   insecureEdgeTerminationPolicy: Redirect
+  tls: {}
+  # Wildcard policy (None or Subdomain)
+  wildcardPolicy: None
+
+# Gateway API configuration for external HTTP/HTTPS access
+# More information: https://gateway-api.sigs.k8s.io/
+# Requires Gateway API CRDs and a compatible controller (e.g. Envoy Gateway, NGINX Gateway Fabric, Istio, Traefik v3+)
+# TLS is configured on the Gateway listener, not here. Point `name` at an existing Gateway resource.
+gateway:
+  # Enable HTTPRoute resource
+  enabled: false
+
+  # Name of the Gateway resource to attach to (required when enabled)
+  name: ""
+
+  # Namespace of the Gateway (defaults to release namespace if empty)
+  namespace: ""
+
+  # Optional: specific listener section name within the Gateway (e.g. "https")
+  sectionName: ""
+
+  # Hostnames to match
   hosts:
-    - host: chart-example.local
-      paths:
-        - path: /
-          pathType: ImplementationSpecific
-  tls: []
-  #  - secretName: chart-example-tls
-  #    hosts:
-  #      - chart-example.local
+    - opennms.example.com
+
+  # Path rules
+  paths:
+    - path: /
+      pathType: PathPrefix
+    # - path: /opennms
+    #   pathType: PathPrefix
+    # - path: /rest
+    #   pathType: PathPrefix
+
+# NetworkPolicy configuration for network isolation
+# More information: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+networkPolicy:
+  enabled: false
+  policyTypes:
+    - Ingress
+    - Egress
+  # Ingress rules - allow traffic from specific sources
+  ingress: []
+  # Example:
+  # - from:
+  #   - podSelector:
+  #       matchLabels:
+  #         app: allowed-app
+  #   ports:
+  #   - protocol: TCP
+  #     port: 80
+  # Egress rules - allow traffic to specific destinations  
+  egress: []
+  # Example:
+  # - to:
+  #   - podSelector:
+  #       matchLabels:
+  #         app: backend
+  #   ports:
+  #   - protocol: TCP
+  #     port: 5432
+
+# PodDisruptionBudget for high availability during disruptions
+# More information: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+podDisruptionBudget:
+  enabled: false
+  # Minimum available pods during disruptions (use minAvailable OR maxUnavailable, not both)
+  minAvailable: 1
+  # Maximum unavailable pods during disruptions
+  # maxUnavailable: 1
+  # Unhealthy pod eviction policy (IfHealthyBudget or AlwaysAllow)
+  # unhealthyPodEvictionPolicy: IfHealthyBudget
 
 resources: {}
   # We usually recommend not to specify default resources and to leave this as a conscious
@@ -89,14 +472,31 @@ resources: {}
   #   memory: 128Mi
 
 # This is to setup the liveness and readiness probes more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+startupProbe:
+  tcpSocket:
+    port: http
+  initialDelaySeconds: 60
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 60
+
 livenessProbe:
   httpGet:
-    path: /
+    path: /opennms/login.jsp
     port: http
+  initialDelaySeconds: 600
+  periodSeconds: 30
+  timeoutSeconds: 10
+  failureThreshold: 6
+   
 readinessProbe:
   httpGet:
-    path: /
+    path: /opennms/login.jsp
     port: http
+  initialDelaySeconds: 300
+  periodSeconds: 20
+  timeoutSeconds: 5
+  failureThreshold: 5
 
 # This section is for setting up autoscaling more information can be found here: https://kubernetes.io/docs/concepts/workloads/autoscaling/
 autoscaling:

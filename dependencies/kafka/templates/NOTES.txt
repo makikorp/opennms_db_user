@@ -1,0 +1,49 @@
+1. Get the Kafka bootstrap server address by running:
+
+  export KAFKA_SERVICE={{ include "kafka.fullname" . }}
+  echo "Kafka bootstrap server: $KAFKA_SERVICE:{{ .Values.service.port }}"
+
+2. To connect from within the cluster, use:
+
+  {{ include "kafka.fullname" . }}:{{ .Values.service.port }}
+
+3. To produce messages (from a pod in the cluster):
+
+  kubectl run kafka-producer -it --rm --restart=Never --image=apache/kafka:{{ .Values.image.tag }} -- \
+    /opt/kafka/bin/kafka-console-producer.sh \
+    --bootstrap-server {{ include "kafka.fullname" . }}:{{ .Values.service.port }} \
+    --topic test-topic
+
+4. To consume messages (from a pod in the cluster):
+
+  kubectl run kafka-consumer -it --rm --restart=Never --image=apache/kafka:{{ .Values.image.tag }} -- \
+    /opt/kafka/bin/kafka-console-consumer.sh \
+    --bootstrap-server {{ include "kafka.fullname" . }}:{{ .Values.service.port }} \
+    --topic test-topic \
+    --from-beginning
+
+5. To list topics:
+
+  kubectl run kafka-topics -it --rm --restart=Never --image=apache/kafka:{{ .Values.image.tag }} -- \
+    /opt/kafka/bin/kafka-topics.sh \
+    --bootstrap-server {{ include "kafka.fullname" . }}:{{ .Values.service.port }} \
+    --list
+
+6. Check pod status:
+
+  kubectl get pods -l "app.kubernetes.io/name={{ include "kafka.name" . }},app.kubernetes.io/instance={{ .Release.Name }}"
+
+7. View logs:
+
+  kubectl logs -f {{ include "kafka.fullname" . }}-0
+
+{{ if eq .Values.service.type "NodePort" }}
+8. Access Kafka from outside the cluster using NodePort:
+
+  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "kafka.fullname" . }})
+  echo "Kafka is available at $NODE_IP:$NODE_PORT"
+{{ end }}
+
+Note: This is a single-node Kafka deployment suitable for development and testing.
+For production use, consider using a multi-broker setup with proper replication.
