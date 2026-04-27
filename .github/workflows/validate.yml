@@ -1,0 +1,45 @@
+name: Validate
+
+on:
+  push:
+    branches: [main, "*.x"]
+  pull_request:
+
+jobs:
+  helm-lint:
+    name: Helm Lint / ${{ matrix.chart }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chart:
+          - core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: "3.x"
+      - name: Lint
+        run: helm lint ${{ matrix.chart }}/
+
+  helm-template-test:
+    name: Helm Template Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: "3.x"
+      - name: Run chart tests (template phase)
+        run: ./tests/test-core-chart.sh --skip-server
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck
+        uses: ludeeus/action-shellcheck@master
+        with:
+          scandir: "."
+          severity: warning
