@@ -242,7 +242,7 @@ if [[ -n "$GATEWAY_NAME" ]]; then
     echo "[DRY-RUN] helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm -n ${GATEWAY_CONTROLLER_NAMESPACE} --create-namespace --wait --timeout 3m"
     if [[ "$AUTO_CREATE_GATEWAY" == "true" ]]; then
       echo "[DRY-RUN] kubectl create namespace ${GATEWAY_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -"
-      echo "[DRY-RUN] kubectl apply -f <generated Gateway ${GATEWAY_NAME} in ${GATEWAY_NAMESPACE}>"
+      echo "[DRY-RUN] kubectl apply -f <generated Gateway ${GATEWAY_NAME} (wildcard listener) in ${GATEWAY_NAMESPACE}>"
     fi
   else
     helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm \
@@ -291,7 +291,6 @@ spec:
   gatewayClassName: ${GATEWAY_CLASS_NAME}
   listeners:
     - name: ${GATEWAY_LISTENER_NAME}
-      hostname: "${HOSTNAME}"
       port: 80
       protocol: HTTP
 EOF
