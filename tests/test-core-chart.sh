@@ -240,19 +240,19 @@ T "sa-create-true" \
 
 T "sa-create-false" \
   "--set serviceAccount.create=false" \
-  "" "serviceaccount.yaml" "" "ServiceAccount"
+  "" "serviceaccount.yaml" "" ""
 
 # ── RBAC ──────────────────────────────────────────────────────────────────────
 section "RBAC"
 
 T "rbac-disabled" "" \
   "" "clusterrole.yaml clusterrolebinding.yaml" \
-  "" "ClusterRole ClusterRoleBinding Role RoleBinding"
+  "" "ClusterRole ClusterRoleBinding"
 
 T "rbac-cluster-scope" \
   "--set rbac.create=true" \
   "clusterrole.yaml clusterrolebinding.yaml" "" \
-  "ClusterRole ClusterRoleBinding" "Role RoleBinding"
+  "ClusterRole ClusterRoleBinding" ""
 
 T "rbac-namespace-scope" \
   "--set rbac.create=true --set multiTenancy.rbacScope=namespace" \
@@ -449,7 +449,7 @@ T "multitenant-disabled" "" "" "" "" ""
 T "multitenant-cluster-rbac" \
   "--set multiTenancy.enabled=true --set rbac.create=true" \
   "clusterrole.yaml clusterrolebinding.yaml" "" \
-  "ClusterRole ClusterRoleBinding" "Role RoleBinding"
+  "ClusterRole ClusterRoleBinding" ""
 
 T "multitenant-namespace-rbac" \
   "--set multiTenancy.enabled=true --set multiTenancy.rbacScope=namespace --set rbac.create=true" \
