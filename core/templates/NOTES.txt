@@ -79,11 +79,19 @@ OpenNMS Core has been successfully deployed! 🎉
 
 {{- end }}
 
-  Default Credentials:
+  Admin Credentials:
     Username: admin
-    Password: admin
+    Password: set automatically — retrieve with:
 
-  ⚠️  IMPORTANT: Change the default password after first login!
+      kubectl get secret {{ include "core.fullname" . }}-admin-secret \
+        --namespace {{ .Release.Namespace }} \
+        -o jsonpath='{.data.password}' | base64 -d && echo
+
+  To rotate the admin password, re-run helm upgrade with the new value:
+
+      helm upgrade {{ .Release.Name }} ./core \
+        --namespace {{ .Release.Namespace }} \
+        --set adminPassword=<new-password>
 
 ═══════════════════════════════════════════════════════════════════════════
 
@@ -224,7 +232,7 @@ OpenNMS Core has been successfully deployed! 🎉
 
 🚀 NEXT STEPS:
 
-  1. Access OpenNMS and change the default password
+  1. Retrieve your admin password (see above) and change it to one your team manages
   {{- if .Values.postgresql.enabled }}
   2. Verify PostgreSQL connection
   {{- end }}

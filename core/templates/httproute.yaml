@@ -21,6 +21,18 @@ spec:
     {{- end }}
   {{- end }}
   rules:
+    {{- if .Values.gateway.rootRedirect }}
+    - matches:
+        - path:
+            type: Exact
+            value: /
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /opennms
+    {{- end }}
     - backendRefs:
         - name: {{ include "core.fullname" . }}
           port: {{ .Values.service.port }}

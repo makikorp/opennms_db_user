@@ -195,7 +195,7 @@ All chart options are configured through `values.yaml`. The full reference is in
 | `rbac` | Create ClusterRole/Role, ConfigMap/Secret access flags, custom rules |
 | `scc` | OpenShift SecurityContextConstraints |
 | `service` | Service type and port |
-| `gateway` | HTTPRoute — Gateway name, namespace, hosts, paths, sectionName |
+| `gateway` | HTTPRoute — Gateway name, namespace, hosts, paths, sectionName, rootRedirect |
 | `route` | OpenShift Route — host, path, TLS termination |
 | `networkPolicy` | Ingress/egress rules |
 | `podDisruptionBudget` | minAvailable / maxUnavailable |

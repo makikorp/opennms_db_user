@@ -486,8 +486,9 @@ gateway:
   namespace: "${GATEWAY_NAMESPACE}"
   hosts:
     - "${HOSTNAME}"
+  rootRedirect: true
   paths:
-    - path: /
+    - path: /opennms
       pathType: PathPrefix
 EOF
   if [[ -n "$GATEWAY_LISTENER" ]]; then

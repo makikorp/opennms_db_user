@@ -59,9 +59,24 @@ multiTenancy:
     # costCenter: "engineering"
     # businessUnit: "platform"
 
+# Images used by the post-install job that sets the admin password.
+adminPasswordJob:
+  # kubectl image used to exec into the running core pod and set the password
+  image:
+    repository: bitnami/kubectl
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  # curl image used by the init container to wait for OpenNMS readiness
+  waitImage:
+    repository: curlimages/curl
+    tag: "8.11.1"
+    pullPolicy: IfNotPresent
+
 # OpenNMS Core admin credentials
-# Required for user provisioning and other administrative tasks
-adminPassword: "admin"
+# Leave empty to auto-generate a secure random password on first install.
+# Retrieve it after deploy with:
+#   kubectl get secret <release>-core-admin-secret -n <namespace> -o jsonpath='{.data.password}' | base64 -d && echo
+adminPassword: ""
 
 # PostgreSQL database configuration
 # More information: https://www.opennms.com/docs/
@@ -411,12 +426,13 @@ gateway:
   hosts:
     - opennms.example.com
 
+  # Redirect bare / to /opennms (recommended — avoids a 500 from OpenNMS's empty root context)
+  rootRedirect: true
+
   # Path rules
   paths:
-    - path: /
+    - path: /opennms
       pathType: PathPrefix
-    # - path: /opennms
-    #   pathType: PathPrefix
     # - path: /rest
     #   pathType: PathPrefix
 

@@ -168,6 +168,13 @@ helm install opennms-core ./core \
 | `ingress.className` | Ingress controller class | `""` |
 | `ingress.hosts[0].host` | Ingress hostname | `opennms.example.com` |
 | `ingress.tls` | TLS configuration | `[]` |
+| `gateway.enabled` | Enable Gateway API HTTPRoute | `false` |
+| `gateway.name` | Gateway resource name to attach to | `""` |
+| `gateway.namespace` | Namespace of the Gateway resource | `""` |
+| `gateway.sectionName` | Specific listener section name (e.g. `https`) | `""` |
+| `gateway.hosts` | Hostnames to match | `[opennms.example.com]` |
+| `gateway.paths` | Path rules (`path` + `pathType`) | `[{path: /opennms, pathType: PathPrefix}]` |
+| `gateway.rootRedirect` | Add a 301 redirect from `/` to `/opennms` | `true` |
 | `route.enabled` | Enable OpenShift route | `false` |
 | `networkPolicy.enabled` | Enable network policies | `false` |
 
@@ -191,6 +198,22 @@ helm install opennms-core ./core \
 | `multiTenancy.rbacScope` | RBAC scope (cluster/namespace) | `cluster` |
 | `multiTenancy.networkIsolation` | Enable network isolation | `false` |
 | `multiTenancy.labels` | Custom labels for tenant | `{}` |
+
+### Admin Password
+
+The chart runs a post-install/upgrade Helm hook Job that sets the OpenNMS admin password via `kubectl exec` into the running Core pod. This ensures the command runs inside the container where all generated config files (e.g. `opennms-datasources.xml`) are already present.
+
+The Job uses a dedicated ServiceAccount with namespace-scoped `pods/exec` permission. On OpenShift, this ServiceAccount is automatically added to the chart's SCC when `scc.create: true`.
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `adminPassword` | Admin password (auto-generated if empty) | `""` |
+| `adminPasswordJob.image.repository` | kubectl image for the exec container | `bitnami/kubectl` |
+| `adminPasswordJob.image.tag` | kubectl image tag | `latest` |
+| `adminPasswordJob.image.pullPolicy` | Image pull policy | `IfNotPresent` |
+| `adminPasswordJob.waitImage.repository` | curl image for the readiness init container | `curlimages/curl` |
+| `adminPasswordJob.waitImage.tag` | curl image tag | `8.11.1` |
+| `adminPasswordJob.waitImage.pullPolicy` | Image pull policy | `IfNotPresent` |
 
 ### User Provisioning
 
