@@ -48,7 +48,7 @@ OpenNMS is an enterprise-grade open-source network monitoring and management pla
 │   ├── kafka-ui/           # Kafka UI v0.7.2
 │   ├── grafana/            # Grafana 12.4.3 (with OpenNMS plugin)
 │   └── snmp-simulator/     # SNMP Simulator (dev/testing only)
-├── deploy-scripts/         # Ready-to-use deployment scripts
+├── deploy-scripts/         # Ready-to-use deployment scripts, for development/testing
 └── tests/                  # Helm chart test suite
 ```
 
