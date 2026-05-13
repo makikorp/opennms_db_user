@@ -1328,6 +1328,51 @@
       ],
       "description": "Autoscaling configuration"
     },
+    "etcArchiveVolume": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable this feature"
+        },
+        "name": {
+          "type": "string",
+          "default": "opennms-etc-archive",
+          "description": "Volume name"
+        },
+        "mountPath": {
+          "type": "string",
+          "default": "/opt/opennms/etc_archive",
+          "description": "Mount path for the archive volume"
+        },
+        "storageClass": {
+          "type": "string",
+          "default": "",
+          "description": "Storage class name; empty string uses the cluster default"
+        },
+        "size": {
+          "type": "string",
+          "default": "1Gi",
+          "description": "PVC storage request size"
+        },
+        "accessMode": {
+          "type": "string",
+          "default": "ReadWriteOnce",
+          "enum": ["ReadWriteOnce", "ReadWriteMany", "ReadOnlyMany"],
+          "description": "PVC access mode"
+        }
+      },
+      "required": [
+        "enabled",
+        "name",
+        "mountPath",
+        "storageClass",
+        "size",
+        "accessMode"
+      ],
+      "description": "PVC-backed volume for storing backup of etc/datacollection config files migrated during upgrade"
+    },
     "volumes": {
       "type": "array",
       "items": {

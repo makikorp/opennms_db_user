@@ -422,6 +422,9 @@ postgresql:
     username: opennms
     password: opennms
 
+etcArchiveVolume:
+  enabled: true
+
 EOF
 
 if [[ "$WITH_KAFKA" == "true" ]]; then

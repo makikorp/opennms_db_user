@@ -190,8 +190,12 @@ spec:
           {{- if .Values.volumeMounts }}
           {{- $mounts = concat $mounts .Values.volumeMounts }}
           {{- end }}
-          {{- if $mounts }}
           volumeMounts:
+            {{- if .Values.etcArchiveVolume.enabled }}
+            - name: {{ .Values.etcArchiveVolume.name }}
+              mountPath: {{ .Values.etcArchiveVolume.mountPath }}
+            {{- end }}
+          {{- if $mounts }}
             {{- toYaml $mounts | nindent 12 }}
           {{- end }}
       {{- $vols := list }}
@@ -204,8 +208,13 @@ spec:
       {{- if .Values.volumes }}
       {{- $vols = concat $vols .Values.volumes }}
       {{- end }}
-      {{- if $vols }}
       volumes:
+        {{- if .Values.etcArchiveVolume.enabled }}
+        - name: {{ .Values.etcArchiveVolume.name }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.etcArchiveVolume.name }}
+        {{- end }}
+      {{- if $vols }}
         {{- toYaml $vols | nindent 8 }}
       {{- end }}
       {{- with .Values.nodeSelector }}

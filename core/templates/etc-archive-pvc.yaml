@@ -1,0 +1,17 @@
+{{- if .Values.etcArchiveVolume.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.etcArchiveVolume.name }}
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.etcArchiveVolume.accessMode }}
+  {{- if .Values.etcArchiveVolume.storageClass }}
+  storageClassName: {{ .Values.etcArchiveVolume.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.etcArchiveVolume.size }}
+{{- end }}

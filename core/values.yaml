@@ -522,6 +522,15 @@ autoscaling:
   targetCPUUtilizationPercentage: 80
   # targetMemoryUtilizationPercentage: 80
 
+etcArchiveVolume:
+  # Stores backup of etc/datacollection-config.xml and etc/datacollection/*.xml that are migrated into the database during the upgrade process.
+  enabled: true
+  name: opennms-etc-archive
+  mountPath: "/opt/opennms/etc_archive"
+  storageClass: ""
+  size: 1Gi
+  accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS
+
 # Additional volumes on the output Deployment definition.
 volumes: []
 # - name: foo
