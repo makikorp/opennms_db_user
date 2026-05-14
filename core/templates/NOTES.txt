@@ -91,7 +91,7 @@ OpenNMS Core has been successfully deployed! 🎉
 
       helm upgrade {{ .Release.Name }} ./core \
         --namespace {{ .Release.Namespace }} \
-        --set adminPassword=<new-password>
+        --set adminPassword.value=<new-password>
 
 ═══════════════════════════════════════════════════════════════════════════
 

@@ -186,7 +186,8 @@ All chart options are configured through `values.yaml`. The full reference is in
 |---------|-------------|
 | `image` | Repository, tag, pull policy, pull secrets |
 | `replicaCount` | Number of Core pods (overridden by HPA when enabled) |
-| `adminPassword` | OpenNMS admin user password |
+| `adminPassword.value` | OpenNMS admin user password (auto-generated if empty) |
+| `adminPassword.setOnRestart` | Re-apply password on every pod restart via postStart hook |
 | `multiTenancy` | Enable multi-tenant mode, RBAC scope, network isolation |
 | `postgresql` | External PostgreSQL host, credentials, SSL, connection pool, JDBC overrides |
 | `kafka` | Bootstrap servers, topics, producer/consumer tuning, SASL auth, SSL/TLS |

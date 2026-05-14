@@ -166,7 +166,7 @@ spec:
           {{- end }}
           args:
             - "-s"
-          {{- if .Values.adminPasswordJob.setOnRestart }}
+          {{- if .Values.adminPassword.setOnRestart }}
           lifecycle:
             postStart:
               exec:
@@ -199,7 +199,7 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           {{- $mounts := list }}
-          {{- if .Values.adminPasswordJob.setOnRestart }}
+          {{- if .Values.adminPassword.setOnRestart }}
           {{- $mounts = append $mounts (dict "name" "admin-secret" "mountPath" "/etc/admin-secret" "readOnly" true) }}
           {{- end }}
           {{- if and .Values.postgresql.enabled .Values.postgresql.ssl.enabled .Values.postgresql.ssl.certificatesSecret }}
@@ -220,7 +220,7 @@ spec:
             {{- toYaml $mounts | nindent 12 }}
           {{- end }}
       {{- $vols := list }}
-      {{- if .Values.adminPasswordJob.setOnRestart }}
+      {{- if .Values.adminPassword.setOnRestart }}
       {{- $vols = append $vols (dict "name" "admin-secret" "secret" (dict "secretName" (printf "%s-admin-secret" (include "core.fullname" .)) "defaultMode" 0444)) }}
       {{- end }}
       {{- if and .Values.postgresql.enabled .Values.postgresql.ssl.enabled .Values.postgresql.ssl.certificatesSecret }}
