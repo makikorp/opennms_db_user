@@ -59,18 +59,10 @@ multiTenancy:
     # costCenter: "engineering"
     # businessUnit: "platform"
 
-# Images used by the post-install job that sets the admin password.
 adminPasswordJob:
-  # kubectl image used to exec into the running core pod and set the password
-  image:
-    repository: bitnami/kubectl
-    tag: "latest"
-    pullPolicy: IfNotPresent
-  # curl image used by the init container to wait for OpenNMS readiness
-  waitImage:
-    repository: curlimages/curl
-    tag: "8.11.1"
-    pullPolicy: IfNotPresent
+  # Re-apply the admin password on every core pod restart via a postStart lifecycle hook.
+  # Set to false if you manage the password externally.
+  setOnRestart: true
 
 # OpenNMS Core admin credentials
 # Leave empty to auto-generate a secure random password on first install.

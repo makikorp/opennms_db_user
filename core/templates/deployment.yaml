@@ -166,6 +166,24 @@ spec:
           {{- end }}
           args:
             - "-s"
+          {{- if .Values.adminPasswordJob.setOnRestart }}
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - /bin/bash
+                  - -c
+                  - |
+                    (
+                      until curl -sf http://localhost:{{ .Values.service.port }}/opennms/login.jsp 2>/dev/null; do
+                        sleep 15
+                      done
+                      ADMIN_PASSWORD=$(cat /etc/admin-secret/password)
+                      /opt/opennms/bin/runjava -s && /opt/opennms/bin/install -S -R "${ADMIN_PASSWORD}"
+                      unset ADMIN_PASSWORD
+                    ) &
+                    disown
+          {{- end }}
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
@@ -181,6 +199,9 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           {{- $mounts := list }}
+          {{- if .Values.adminPasswordJob.setOnRestart }}
+          {{- $mounts = append $mounts (dict "name" "admin-secret" "mountPath" "/etc/admin-secret" "readOnly" true) }}
+          {{- end }}
           {{- if and .Values.postgresql.enabled .Values.postgresql.ssl.enabled .Values.postgresql.ssl.certificatesSecret }}
           {{- $mounts = append $mounts (dict "name" "postgresql-ssl-certs" "mountPath" "/etc/postgresql/ssl" "readOnly" true) }}
           {{- end }}
@@ -199,6 +220,9 @@ spec:
             {{- toYaml $mounts | nindent 12 }}
           {{- end }}
       {{- $vols := list }}
+      {{- if .Values.adminPasswordJob.setOnRestart }}
+      {{- $vols = append $vols (dict "name" "admin-secret" "secret" (dict "secretName" (printf "%s-admin-secret" (include "core.fullname" .)) "defaultMode" 0444)) }}
+      {{- end }}
       {{- if and .Values.postgresql.enabled .Values.postgresql.ssl.enabled .Values.postgresql.ssl.certificatesSecret }}
       {{- $vols = append $vols (dict "name" "postgresql-ssl-certs" "secret" (dict "secretName" .Values.postgresql.ssl.certificatesSecret "defaultMode" 0600)) }}
       {{- end }}

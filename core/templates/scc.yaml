@@ -47,5 +47,4 @@ volumes:
   - secret
 users:
   - system:serviceaccount:{{ .Release.Namespace }}:{{ include "core.serviceAccountName" . }}
-  - system:serviceaccount:{{ .Release.Namespace }}:{{ include "core.fullname" . }}-admin-job
 {{- end }}

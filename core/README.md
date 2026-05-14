@@ -201,19 +201,14 @@ helm install opennms-core ./core \
 
 ### Admin Password
 
-The chart runs a post-install/upgrade Helm hook Job that sets the OpenNMS admin password via `kubectl exec` into the running Core pod. This ensures the command runs inside the container where all generated config files (e.g. `opennms-datasources.xml`) are already present.
+The chart sets the OpenNMS admin password via a `postStart` lifecycle hook on the Core container. The hook waits for OpenNMS to be ready, then runs `install -S -R` directly inside the container. This runs on every pod start, including restarts and crashes, ensuring the password is always applied.
 
-The Job uses a dedicated ServiceAccount with namespace-scoped `pods/exec` permission. On OpenShift, this ServiceAccount is automatically added to the chart's SCC when `scc.create: true`.
+The password is read from a mounted Kubernetes Secret (`<release>-core-admin-secret`) rather than an environment variable to avoid exposing it in the process environment.
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `adminPassword` | Admin password (auto-generated if empty) | `""` |
-| `adminPasswordJob.image.repository` | kubectl image for the exec container | `bitnami/kubectl` |
-| `adminPasswordJob.image.tag` | kubectl image tag | `latest` |
-| `adminPasswordJob.image.pullPolicy` | Image pull policy | `IfNotPresent` |
-| `adminPasswordJob.waitImage.repository` | curl image for the readiness init container | `curlimages/curl` |
-| `adminPasswordJob.waitImage.tag` | curl image tag | `8.11.1` |
-| `adminPasswordJob.waitImage.pullPolicy` | Image pull policy | `IfNotPresent` |
+| `adminPasswordJob.setOnRestart` | Re-apply the admin password on every pod start via a postStart lifecycle hook | `true` |
 
 ### User Provisioning
 
