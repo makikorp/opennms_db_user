@@ -425,7 +425,13 @@ postgresql:
     username: opennms
     password: opennms
 
+dataVolume:
+  enabled: true
+
 etcArchiveVolume:
+  enabled: true
+
+mibVolume:
   enabled: true
 
 adminPassword:

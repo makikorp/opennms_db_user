@@ -513,20 +513,19 @@ autoscaling:
   targetCPUUtilizationPercentage: 80
   # targetMemoryUtilizationPercentage: 80
 
-
 dataVolume:
   # Stores OpenNMS data (e.g., RRD files, alarms, events). Should be persistent for stateful data.
-  enabled: true
-  name: opennms-data
-  mountPath: "/opt/opennms/data"
+  enabled: false
+  name: opennms-data-volume
+  mountPath: "/opennms-data"
   storageClass: ""
   size: 10Gi
   accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS
 
 etcArchiveVolume:
   # Stores backup of etc/datacollection-config.xml and etc/datacollection/*.xml that are migrated into the database during the upgrade process.
-  enabled: true
-  name: opennms-etc-archive
+  enabled: false
+  name: opennms-etc-archive-volume
   mountPath: "/opt/opennms/etc_archive"
   storageClass: ""
   size: 1Gi
@@ -534,7 +533,7 @@ etcArchiveVolume:
 
 mibVolume:
   # Stores MIB files for SNMP monitoring. Can be shared across replicas if using ReadWriteMany access mode with NFS or similar.
-  enabled: true
+  enabled: false
   name: opennms-mib-volume
   mountPath: "/var/lib/opennms/mibs"
   storageClass: ""

@@ -1,0 +1,17 @@
+{{- if .Values.mibVolume.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.mibVolume.name }}
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.mibVolume.accessMode }}
+  {{- if .Values.mibVolume.storageClass }}
+  storageClassName: {{ .Values.mibVolume.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.mibVolume.size }}
+{{- end }}
