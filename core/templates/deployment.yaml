@@ -216,6 +216,10 @@ spec:
             - name: {{ .Values.dataVolume.name }}
               mountPath: {{ .Values.dataVolume.mountPath }}
             {{- end }}
+            {{- if .Values.logsVolume.enabled }}
+            - name: {{ .Values.logsVolume.name }}
+              mountPath: {{ .Values.logsVolume.mountPath }}
+            {{- end }}
             {{- if .Values.etcArchiveVolume.enabled }}
             - name: {{ .Values.etcArchiveVolume.name }}
               mountPath: {{ .Values.etcArchiveVolume.mountPath }}
@@ -223,6 +227,10 @@ spec:
             {{- if .Values.mibVolume.enabled }}
             - name: {{ .Values.mibVolume.name }}
               mountPath: {{ .Values.mibVolume.mountPath }}
+            {{- end }}
+            {{- if .Values.overlayVolume.enabled }}
+            - name: {{ .Values.overlayVolume.name }}
+              mountPath: {{ .Values.overlayVolume.mountPath }}
             {{- end }}
           {{- if $mounts }}
             {{- toYaml $mounts | nindent 12 }}
@@ -246,6 +254,11 @@ spec:
           persistentVolumeClaim:
             claimName: {{ .Values.dataVolume.name }}
         {{- end }}
+        {{- if .Values.logsVolume.enabled }}
+        - name: {{ .Values.logsVolume.name }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.logsVolume.name }}
+        {{- end }}
         {{- if .Values.etcArchiveVolume.enabled }}
         - name: {{ .Values.etcArchiveVolume.name }}
           persistentVolumeClaim:
@@ -255,6 +268,11 @@ spec:
         - name: {{ .Values.mibVolume.name }}
           persistentVolumeClaim:
             claimName: {{ .Values.mibVolume.name }}
+        {{- end }}
+        {{- if .Values.overlayVolume.enabled }}
+        - name: {{ .Values.overlayVolume.name }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.overlayVolume.name }}
         {{- end }}
       {{- if $vols }}
         {{- toYaml $vols | nindent 8 }}

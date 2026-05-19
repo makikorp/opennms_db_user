@@ -1,0 +1,17 @@
+{{- if .Values.overlayVolume.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.overlayVolume.name }}
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.overlayVolume.accessMode }}
+  {{- if .Values.overlayVolume.storageClass }}
+  storageClassName: {{ .Values.overlayVolume.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.overlayVolume.size }}
+{{- end }}

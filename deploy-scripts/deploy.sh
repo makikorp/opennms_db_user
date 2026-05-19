@@ -431,6 +431,9 @@ dataVolume:
 etcArchiveVolume:
   enabled: true
 
+logsVolume:
+  enabled: true
+
 mibVolume:
   enabled: true
 

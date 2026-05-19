@@ -531,6 +531,15 @@ etcArchiveVolume:
   size: 1Gi
   accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS
 
+logsVolume:
+  # Stores OpenNMS log files. Can be shared across replicas if using ReadWriteMany access mode with NFS or similar.
+  enabled: false
+  name: opennms-logs-volume
+  mountPath: "/opt/opennms/log"
+  storageClass: ""
+  size: 1Gi
+  accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS
+
 mibVolume:
   # Stores MIB files for SNMP monitoring. Can be shared across replicas if using ReadWriteMany access mode with NFS or similar.
   enabled: false
@@ -539,6 +548,16 @@ mibVolume:
   storageClass: ""
   size: 1Gi
   accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS
+
+overlayVolume:
+  # An example of an additional volume that can be defined by the user and mounted into the core pod.
+  # This can be used for custom configuration, scripts, or other data that needs to be available in the pod.
+  enabled: false
+  name: opennms-overlay-volume
+  mountPath: "/opt/opennms-overlay"
+  storageClass: ""
+  size: 1Gi
+  accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS or similar
 
 # Additional volumes on the output Deployment definition.
 volumes: []
