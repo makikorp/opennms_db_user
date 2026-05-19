@@ -216,6 +216,10 @@ spec:
             - name: {{ .Values.etcArchiveVolume.name }}
               mountPath: {{ .Values.etcArchiveVolume.mountPath }}
             {{- end }}
+            {{- if .Values.mibVolume.enabled }}
+            - name: {{ .Values.mibVolume.name }}
+              mountPath: {{ .Values.mibVolume.mountPath }}
+            {{- end }}
           {{- if $mounts }}
             {{- toYaml $mounts | nindent 12 }}
           {{- end }}
@@ -237,6 +241,11 @@ spec:
         - name: {{ .Values.etcArchiveVolume.name }}
           persistentVolumeClaim:
             claimName: {{ .Values.etcArchiveVolume.name }}
+        {{- end }}
+        {{- if .Values.mibVolume.enabled }}
+        - name: {{ .Values.mibVolume.name }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.mibVolume.name }}
         {{- end }}
       {{- if $vols }}
         {{- toYaml $vols | nindent 8 }}

@@ -522,6 +522,15 @@ etcArchiveVolume:
   size: 1Gi
   accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS
 
+mibVolume:
+  # Stores MIB files for SNMP monitoring. Can be shared across replicas if using ReadWriteMany access mode with NFS or similar.
+  enabled: true
+  name: opennms-mib-volume
+  mountPath: "/var/lib/opennms/mibs"
+  storageClass: ""
+  size: 1Gi
+  accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS
+
 # Additional volumes on the output Deployment definition.
 volumes: []
 # - name: foo
