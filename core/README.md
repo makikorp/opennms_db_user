@@ -189,6 +189,29 @@ helm install opennms-core ./core \
 | `podDisruptionBudget.enabled` | Enable PDB | `false` |
 | `podDisruptionBudget.minAvailable` | Minimum available pods | `1` |
 
+### Storage / Volumes
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `dataVolume.enabled` | Enable PVC for OpenNMS data (RRD files, alarms, events) | `true` |
+| `dataVolume.name` | PVC name | `opennms-data` |
+| `dataVolume.mountPath` | Mount path inside the container | `/opt/opennms/data` |
+| `dataVolume.storageClass` | Storage class; empty uses cluster default | `""` |
+| `dataVolume.size` | PVC storage request | `10Gi` |
+| `dataVolume.accessMode` | PVC access mode | `ReadWriteOnce` |
+| `etcArchiveVolume.enabled` | Enable PVC for etc/datacollection config archive | `true` |
+| `etcArchiveVolume.name` | PVC name | `opennms-etc-archive` |
+| `etcArchiveVolume.mountPath` | Mount path inside the container | `/opt/opennms/etc_archive` |
+| `etcArchiveVolume.storageClass` | Storage class; empty uses cluster default | `""` |
+| `etcArchiveVolume.size` | PVC storage request | `1Gi` |
+| `etcArchiveVolume.accessMode` | PVC access mode | `ReadWriteOnce` |
+| `mibVolume.enabled` | Enable PVC for SNMP MIB files | `true` |
+| `mibVolume.name` | PVC name | `opennms-mib-volume` |
+| `mibVolume.mountPath` | Mount path inside the container | `/var/lib/opennms/mibs` |
+| `mibVolume.storageClass` | Storage class; empty uses cluster default | `""` |
+| `mibVolume.size` | PVC storage request | `1Gi` |
+| `mibVolume.accessMode` | PVC access mode (`ReadWriteMany` required for shared NFS storage) | `ReadWriteOnce` |
+
 ### Multi-Tenancy
 
 | Parameter | Description | Default |

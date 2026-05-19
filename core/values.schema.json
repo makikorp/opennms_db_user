@@ -1328,6 +1328,51 @@
       ],
       "description": "Autoscaling configuration"
     },
+    "dataVolume": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable this feature"
+        },
+        "name": {
+          "type": "string",
+          "default": "opennms-data",
+          "description": "Volume name"
+        },
+        "mountPath": {
+          "type": "string",
+          "default": "/opt/opennms/data",
+          "description": "Mount path for the data volume"
+        },
+        "storageClass": {
+          "type": "string",
+          "default": "",
+          "description": "Storage class name; empty string uses the cluster default"
+        },
+        "size": {
+          "type": "string",
+          "default": "10Gi",
+          "description": "PVC storage request size"
+        },
+        "accessMode": {
+          "type": "string",
+          "default": "ReadWriteOnce",
+          "enum": ["ReadWriteOnce", "ReadWriteMany", "ReadOnlyMany"],
+          "description": "PVC access mode"
+        }
+      },
+      "required": [
+        "enabled",
+        "name",
+        "mountPath",
+        "storageClass",
+        "size",
+        "accessMode"
+      ],
+      "description": "PVC-backed volume for storing OpenNMS data (RRD files, alarms, events)"
+    },
     "etcArchiveVolume": {
       "type": "object",
       "properties": {
@@ -1372,6 +1417,51 @@
         "accessMode"
       ],
       "description": "PVC-backed volume for storing backup of etc/datacollection config files migrated during upgrade"
+    },
+    "mibVolume": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable this feature"
+        },
+        "name": {
+          "type": "string",
+          "default": "opennms-mib-volume",
+          "description": "Volume name"
+        },
+        "mountPath": {
+          "type": "string",
+          "default": "/var/lib/opennms/mibs",
+          "description": "Mount path for the MIB volume"
+        },
+        "storageClass": {
+          "type": "string",
+          "default": "",
+          "description": "Storage class name; empty string uses the cluster default"
+        },
+        "size": {
+          "type": "string",
+          "default": "1Gi",
+          "description": "PVC storage request size"
+        },
+        "accessMode": {
+          "type": "string",
+          "default": "ReadWriteOnce",
+          "enum": ["ReadWriteOnce", "ReadWriteMany", "ReadOnlyMany"],
+          "description": "PVC access mode; use ReadWriteMany for shared NFS-backed storage across replicas"
+        }
+      },
+      "required": [
+        "enabled",
+        "name",
+        "mountPath",
+        "storageClass",
+        "size",
+        "accessMode"
+      ],
+      "description": "PVC-backed volume for storing SNMP MIB files"
     },
     "volumes": {
       "type": "array",
