@@ -513,6 +513,16 @@ autoscaling:
   targetCPUUtilizationPercentage: 80
   # targetMemoryUtilizationPercentage: 80
 
+
+dataVolume:
+  # Stores OpenNMS data (e.g., RRD files, alarms, events). Should be persistent for stateful data.
+  enabled: true
+  name: opennms-data
+  mountPath: "/opt/opennms/data"
+  storageClass: ""
+  size: 10Gi
+  accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS
+
 etcArchiveVolume:
   # Stores backup of etc/datacollection-config.xml and etc/datacollection/*.xml that are migrated into the database during the upgrade process.
   enabled: true

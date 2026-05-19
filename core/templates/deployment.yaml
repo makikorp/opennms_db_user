@@ -212,6 +212,10 @@ spec:
           {{- $mounts = concat $mounts .Values.volumeMounts }}
           {{- end }}
           volumeMounts:
+            {{- if .Values.dataVolume.enabled }}
+            - name: {{ .Values.dataVolume.name }}
+              mountPath: {{ .Values.dataVolume.mountPath }}
+            {{- end }}
             {{- if .Values.etcArchiveVolume.enabled }}
             - name: {{ .Values.etcArchiveVolume.name }}
               mountPath: {{ .Values.etcArchiveVolume.mountPath }}
@@ -237,6 +241,11 @@ spec:
       {{- $vols = concat $vols .Values.volumes }}
       {{- end }}
       volumes:
+        {{- if .Values.dataVolume.enabled }}
+        - name: {{ .Values.dataVolume.name }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.dataVolume.name }}
+        {{- end }}
         {{- if .Values.etcArchiveVolume.enabled }}
         - name: {{ .Values.etcArchiveVolume.name }}
           persistentVolumeClaim:
