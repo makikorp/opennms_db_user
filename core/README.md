@@ -19,7 +19,7 @@ OpenNMS Core is the central monitoring and alarm management system for network o
 
 - Kubernetes 1.19+
 - Helm 3.2.0+
-- PostgreSQL 13+ (external - managed separately)
+- PostgreSQL 14+ (external - managed separately)
 - PV provisioner support (if persistence is required)
 
 ## Installation
@@ -193,24 +193,36 @@ helm install opennms-core ./core \
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `dataVolume.enabled` | Enable PVC for OpenNMS data (RRD files, alarms, events) | `true` |
-| `dataVolume.name` | PVC name | `opennms-data` |
-| `dataVolume.mountPath` | Mount path inside the container | `/opt/opennms/data` |
+| `dataVolume.enabled` | Enable PVC for OpenNMS data (RRD files, alarms, events) | `false` |
+| `dataVolume.name` | PVC name | `opennms-data-volume` |
+| `dataVolume.mountPath` | Mount path inside the container | `/opennms-data` |
 | `dataVolume.storageClass` | Storage class; empty uses cluster default | `""` |
 | `dataVolume.size` | PVC storage request | `10Gi` |
 | `dataVolume.accessMode` | PVC access mode | `ReadWriteOnce` |
-| `etcArchiveVolume.enabled` | Enable PVC for etc/datacollection config archive | `true` |
-| `etcArchiveVolume.name` | PVC name | `opennms-etc-archive` |
+| `etcArchiveVolume.enabled` | Enable PVC for etc/datacollection config archive | `false` |
+| `etcArchiveVolume.name` | PVC name | `opennms-etc-archive-volume` |
 | `etcArchiveVolume.mountPath` | Mount path inside the container | `/opt/opennms/etc_archive` |
 | `etcArchiveVolume.storageClass` | Storage class; empty uses cluster default | `""` |
 | `etcArchiveVolume.size` | PVC storage request | `1Gi` |
 | `etcArchiveVolume.accessMode` | PVC access mode | `ReadWriteOnce` |
-| `mibVolume.enabled` | Enable PVC for SNMP MIB files | `true` |
+| `logsVolume.enabled` | Enable PVC for OpenNMS log files | `false` |
+| `logsVolume.name` | PVC name | `opennms-logs-volume` |
+| `logsVolume.mountPath` | Mount path inside the container | `/opt/opennms/log` |
+| `logsVolume.storageClass` | Storage class; empty uses cluster default | `""` |
+| `logsVolume.size` | PVC storage request | `1Gi` |
+| `logsVolume.accessMode` | PVC access mode (`ReadWriteMany` for shared log aggregation across replicas) | `ReadWriteOnce` |
+| `mibVolume.enabled` | Enable PVC for SNMP MIB files | `false` |
 | `mibVolume.name` | PVC name | `opennms-mib-volume` |
 | `mibVolume.mountPath` | Mount path inside the container | `/var/lib/opennms/mibs` |
 | `mibVolume.storageClass` | Storage class; empty uses cluster default | `""` |
 | `mibVolume.size` | PVC storage request | `1Gi` |
 | `mibVolume.accessMode` | PVC access mode (`ReadWriteMany` required for shared NFS storage) | `ReadWriteOnce` |
+| `overlayVolume.enabled` | Enable PVC for custom overlay files (config, scripts, etc.) | `false` |
+| `overlayVolume.name` | PVC name | `opennms-overlay-volume` |
+| `overlayVolume.mountPath` | Mount path inside the container | `/opt/opennms-overlay` |
+| `overlayVolume.storageClass` | Storage class; empty uses cluster default | `""` |
+| `overlayVolume.size` | PVC storage request | `1Gi` |
+| `overlayVolume.accessMode` | PVC access mode | `ReadWriteOnce` |
 
 ### Multi-Tenancy
 
@@ -218,9 +230,9 @@ helm install opennms-core ./core \
 |-----------|-------------|---------|
 | `multiTenancy.enabled` | Enable multi-tenancy mode | `false` |
 | `multiTenancy.tenantId` | Tenant identifier | `""` |
-| `multiTenancy.rbacScope` | RBAC scope (cluster/namespace) | `cluster` |
-| `multiTenancy.networkIsolation` | Enable network isolation | `false` |
-| `multiTenancy.labels` | Custom labels for tenant | `{}` |
+| `multiTenancy.rbacScope` | RBAC scope (`cluster` = ClusterRole, `namespace` = Role) | `cluster` |
+| `multiTenancy.networkIsolation` | Enable network isolation between tenants | `false` |
+| `multiTenancy.labels` | Custom labels added to all resources for tenant identification | `{}` |
 
 ### Admin Password
 
@@ -233,126 +245,7 @@ The password is read from a mounted Kubernetes Secret (`<release>-core-admin-sec
 | `adminPassword` | Admin password (auto-generated if empty) | `""` |
 | `adminPasswordJob.setOnRestart` | Re-apply the admin password on every pod start via a postStart lifecycle hook | `true` |
 
-### User Provisioning
-
-Automatically create users with specific roles in OpenNMS Core. Useful for creating service accounts like Minion or integration users.
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `adminPassword` | Admin user password for Core | `admin` |
-| `users.enabled` | Enable automatic user provisioning | `false` |
-| `users.list` | List of users to create | `[]` |
-| `users.exportSecrets` | Export credentials as Kubernetes secrets | `true` |
-| `users.secretPattern` | Secret naming pattern | `{name}-opennms-user` |
-| `userProvisioning.enabled` | Enable provisioning job | `false` |
-| `userProvisioning.job.image.repository` | Job image repository | `opennms/opennms-core` |
-| `userProvisioning.job.backoffLimit` | Job retry limit | `3` |
-
-**User Configuration:**
-
-Each user in `users.list` requires:
-- `username`: User login name (required)
-- `password`: User password (auto-generates 20-char random if empty)
-- `role`: OpenNMS role (required, e.g., ROLE_MINION, ROLE_USER, ROLE_ADMIN)
-- `email`: User email (optional)
-- `comment`: User description (optional)
-
 ## Examples
-
-### Basic User Provisioning for Minion
-
-```yaml
-adminPassword: "your-admin-password"
-
-users:
-  enabled: true
-  list:
-    - username: "minion"
-      password: ""  # Auto-generate
-      role: "ROLE_MINION"
-      email: "minion@opennms.local"
-      comment: "Service account for Minion instances"
-  exportSecrets: true
-
-userProvisioning:
-  enabled: true
-  job:
-    backoffLimit: 3
-```
-
-**Deploy:**
-```bash
-helm install opennms-core ./core \
-  --namespace opennms \
-  --set adminPassword='admin123' \
-  --set users.enabled=true \
-  --set 'users.list[0].username=minion' \
-  --set 'users.list[0].role=ROLE_MINION' \
-  --set userProvisioning.enabled=true
-```
-
-**Access exported credentials:**
-```bash
-# Get the Minion user secret created by user provisioning
-kubectl get secret -n opennms opennms-core-opennms-user -o yaml
-
-# Extract variables for use with Minion chart
-kubectl get secret opennms-core-opennms-user -n opennms \
-  -o jsonpath='{.data.username}' | base64 -d
-kubectl get secret opennms-core-opennms-user -n opennms \
-  -o jsonpath='{.data.password}' | base64 -d
-```
-
-### Multiple Users with Different Roles
-
-```yaml
-users:
-  enabled: true
-  list:
-    - username: "minion"
-      role: "ROLE_MINION"
-      email: "minion@opennms.local"
-    
-    - username: "grafana"
-      password: "grafana-secure-pass"
-      role: "ROLE_USER"
-      email: "grafana@opennms.local"
-    
-    - username: "api-integration"
-      role: "ROLE_USER"
-      email: "api@opennms.local"
-      comment: "Integration API account"
-
-userProvisioning:
-  enabled: true
-```
-
-### Kafka Deployment with User Provisioning
-
-```yaml
-postgresql:
-  external:
-    enabled: true
-    host: "postgres"
-    port: 5432
-    database: "opennms"
-  auth:
-    username: "opennms"
-    password: "password"
-
-kafka:
-  enabled: true
-  bootstrapServers: "kafka:9092"
-
-users:
-  enabled: true
-  list:
-    - username: "minion"
-      role: "ROLE_MINION"
-
-userProvisioning:
-  enabled: true
-```
 
 ### Basic Kafka Deployment
 
@@ -637,51 +530,6 @@ kubectl describe hpa -n opennms opennms-core
 # Manually scale
 kubectl scale deployment -n opennms opennms-core --replicas=3
 ```
-
-### User Provisioning Issues
-
-1. Check if provisioning job is running:
-```bash
-# View job status
-kubectl get jobs -n opennms -l app.kubernetes.io/component=user-provisioning
-
-# Check job logs
-kubectl logs -n opennms job/opennms-core-user-provisioning
-```
-
-2. Verify user was created:
-```bash
-# Get Core pod and check user via REST API
-CORE_POD=$(kubectl get pod -n opennms -l app.kubernetes.io/name=core -o jsonpath='{.items[0].metadata.name}')
-
-kubectl exec -n opennms $CORE_POD -- \
-  curl -s -u admin:admin http://localhost:8980/opennms/rest/users/minion
-```
-
-3. Check exported secret:
-```bash
-# Verify secret exists
-kubectl get secret -n opennms opennms-core-opennms-user
-
-# View secret contents
-kubectl get secret -n opennms opennms-core-opennms-user -o yaml
-```
-
-4. Provisioning job failed:
-```bash
-# View detailed job status
-kubectl describe job -n opennms opennms-core-user-provisioning
-
-# Check job pod logs
-PROV_POD=$(kubectl get pod -n opennms -l job-name=opennms-core-user-provisioning -o jsonpath='{.items[0].metadata.name}')
-kubectl logs -n opennms $PROV_POD
-```
-
-5. Common issues:
-- **"Failed to create user"**: Check Core is ready (may need to increase initialDelaySeconds)
-- **"Secret not found"**: Ensure user provisioning job completed successfully
-- **"Connection refused"**: Verify Core URL is correct and Core pod is running
-- **"Authentication failed"**: Check adminPassword matches Core's actual admin password
 
 ## Additional Resources
 
