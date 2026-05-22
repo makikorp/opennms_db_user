@@ -82,6 +82,8 @@ From the **repository root**:
 | PostgreSQL | 4 | Inline password, existing secret, SSL, custom JDBC URL |
 | Kafka | 8 | Disabled, basic, SSL, SASL PLAIN/SCRAM-256/SCRAM-512, existing secret, SSL+SASL |
 | Grafana | 7 | Disabled, basic, API token, existing secret, datasource/dashboard/plugin flags |
+| Plugins | 4 | Disabled, enabled (no config files), with bootFiles (configmap + checksum annotation), maven source |
+| overlayConfigMaps | 4 | Empty, single entry (init container + volume injected), with overlayVolume, combined with plugins |
 | Gateway API | 5 | Disabled, basic, sectionName, cross-namespace, multi-host |
 | OpenShift Route | 4 | Disabled, basic, custom host+path, TLS edge |
 | NetworkPolicy | 2 | Disabled, basic |
@@ -90,7 +92,7 @@ From the **repository root**:
 | MultiTenancy | 4 | Disabled, cluster RBAC, namespace RBAC, network isolation |
 | Schema validation | 2 | Invalid `pullPolicy` enum, negative `replicaCount` (expect rejection) |
 | Kitchen sink | 2 | All standard features combined; all features with multi-tenancy |
-| **Total** | **55** | |
+| **Total** | **63** | |
 
 ## Adding Tests for New Charts
 

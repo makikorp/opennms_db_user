@@ -57,6 +57,10 @@ lacks_tmpl(){ ! grep -q "# Source: core/templates/$1" <<< "$2"; }
 has_kind()  { grep -q "^kind: $1$" <<< "$2"; }
 lacks_kind(){ ! grep -q "^kind: $1$" <<< "$2"; }
 
+# Check that a specific string appears/is absent anywhere in rendered output
+has_str()  { grep -q "$1" <<< "$2"; }
+lacks_str(){ ! grep -q "$1" <<< "$2"; }
+
 record_pass() { echo -e "  ${GREEN}✓${NC} $1"; (( PASS++ )) || true; }
 record_skip() { echo -e "  ${YELLOW}~${NC} $1 [${2}]"; (( SKIP++ )) || true; }
 record_fail() {
@@ -81,11 +85,12 @@ print_summary() {
 section() { echo ""; echo -e "${CYAN}── $1 ──${NC}"; }
 
 # ── Core test runner ──────────────────────────────────────────────────────────
-# T <name> <extra-flags> <must-have-tmpls> <must-lack-tmpls> <must-have-kinds> <must-lack-kinds>
+# T <name> <extra-flags> <must-have-tmpls> <must-lack-tmpls> <must-have-kinds> <must-lack-kinds> [<must-have-strs> [<must-lack-strs>]]
 #
 # All args after <name> are optional (pass "" to skip).
 # <must-have-tmpls> / <must-lack-tmpls>  : space-separated template basenames
 # <must-have-kinds> / <must-lack-kinds>  : space-separated Kubernetes Kind names
+# <must-have-strs>  / <must-lack-strs>   : space-separated substrings to grep in rendered output
 T() {
   local name="$1"
   local flags="${2:-}"
@@ -93,6 +98,8 @@ T() {
   local lack_tmpls="${4:-}"
   local must_kinds="${5:-}"
   local lack_kinds="${6:-}"
+  local must_strs="${7:-}"
+  local lack_strs="${8:-}"
 
   # Phase 1: helm template
   local output
@@ -123,6 +130,16 @@ T() {
 
   for k in $lack_kinds; do
     lacks_kind "$k" "$output" || { err="unexpected kind: $k"; break; }
+  done
+  [[ -n "$err" ]] && { record_fail "$name" "$err"; return 0; }
+
+  for s in $must_strs; do
+    has_str "$s" "$output" || { err="missing string: $s"; break; }
+  done
+  [[ -n "$err" ]] && { record_fail "$name" "$err"; return 0; }
+
+  for s in $lack_strs; do
+    lacks_str "$s" "$output" || { err="unexpected string: $s"; break; }
   done
   [[ -n "$err" ]] && { record_fail "$name" "$err"; return 0; }
 
@@ -211,7 +228,8 @@ ALWAYS="deployment.yaml service.yaml serviceaccount.yaml admin-secret.yaml postg
 # Optional-feature templates (never rendered by default)
 OPTIONALS="kafka-configmap.yaml kafka-secret.yaml grafana-configmap.yaml grafana-secret.yaml \
            hpa.yaml httproute.yaml route.yaml networkpolicy.yaml \
-           poddisruptionbudget.yaml scc.yaml clusterrole.yaml clusterrolebinding.yaml"
+           poddisruptionbudget.yaml scc.yaml clusterrole.yaml clusterrolebinding.yaml \
+           plugin-configmap.yaml plugin-deploy-pvc.yaml"
 
 cleanup() {
   [[ "${KUBE_OK:-}" == "1" ]] && \
@@ -366,6 +384,57 @@ T "grafana-no-dashboards" \
 T "grafana-no-plugin-autoinstall" \
   "--set grafana.enabled=true --set grafana.url=http://grafana:3000 --set grafana.plugin.autoInstall=false" \
   "grafana-configmap.yaml" "" "" ""
+
+# ── Plugins ───────────────────────────────────────────────────────────────────
+section "Plugins"
+
+# Reusable base for a single URL-sourced plugin (no config files)
+PL_URL="--set plugins.enabled=true --set plugins.list[0].name=test --set plugins.list[0].enabled=true --set plugins.list[0].source=url --set plugins.list[0].url=https://example.com/plugin.kar"
+
+T "plugins-disabled" "" \
+  "" "plugin-configmap.yaml plugin-deploy-pvc.yaml" \
+  "" "" \
+  "" "install-plugins"
+
+T "plugins-enabled-no-config-files" \
+  "$PL_URL" \
+  "plugin-deploy-pvc.yaml" "plugin-configmap.yaml" \
+  "PersistentVolumeClaim" "" \
+  "install-plugins" "checksum/plugin-config"
+
+T "plugins-with-boot-files" \
+  "$PL_URL --set plugins.list[0].bootFiles[0].name=cortex.boot --set plugins.list[0].bootFiles[0].content=opennms-plugin-cortex" \
+  "plugin-deploy-pvc.yaml plugin-configmap.yaml" "" \
+  "" "" \
+  "install-plugins checksum/plugin-config" ""
+
+T "plugins-maven-source" \
+  "--set plugins.enabled=true --set plugins.list[0].name=test --set plugins.list[0].enabled=true --set plugins.list[0].source=maven --set plugins.list[0].repository=https://maven.example.com --set plugins.list[0].artifact=org.example:plugin:1.0:kar" \
+  "plugin-deploy-pvc.yaml" "plugin-configmap.yaml" \
+  "" "" \
+  "install-plugins" ""
+
+# ── overlayConfigMaps ─────────────────────────────────────────────────────────
+section "overlayConfigMaps"
+
+T "overlaycm-empty" "" \
+  "" "" "" "" \
+  "" "OVERLAY_CONFIG_MAPS"
+
+T "overlaycm-single" \
+  "--set overlayConfigMaps[0].name=my-configmap" \
+  "" "" "" "" \
+  "OVERLAY_CONFIG_MAPS overlay-configmap-0 overlay-configmaps-work" ""
+
+T "overlaycm-with-overlay-volume" \
+  "--set overlayConfigMaps[0].name=my-configmap --set overlayVolume.enabled=true" \
+  "" "" "" "" \
+  "OVERLAY_CONFIG_MAPS overlay-configmaps-work" ""
+
+T "overlaycm-and-plugins" \
+  "--set overlayConfigMaps[0].name=my-configmap $PL_URL" \
+  "plugin-deploy-pvc.yaml" "" "" "" \
+  "OVERLAY_CONFIG_MAPS install-plugins overlay-configmaps-work" ""
 
 # ── Gateway API (HTTPRoute) ───────────────────────────────────────────────────
 section "Gateway API (HTTPRoute)"
