@@ -583,6 +583,15 @@ etcArchiveVolume:
   size: 1Gi
   accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS
 
+requisitionVolume:
+  # Stores requisition files for provisioning nodes and services. Can be shared across replicas if using ReadWriteMany access mode with NFS or similar.
+  enabled: true
+  name: opennms-requisition-volume
+  mountPath: "/opt/opennms/etc/imports"
+  storageClass: ""
+  size: 1Gi
+  accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS
+
 logsVolume:
   # Stores OpenNMS log files. Can be shared across replicas if using ReadWriteMany access mode with NFS or similar.
   enabled: false

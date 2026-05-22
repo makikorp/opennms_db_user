@@ -445,6 +445,9 @@ logsVolume:
 mibVolume:
   enabled: true
 
+requisitionVolume:
+  enabled: true
+
 adminPassword:
   value: "${ADMIN_PASSWORD}"
 

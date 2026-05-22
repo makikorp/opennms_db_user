@@ -386,6 +386,10 @@ spec:
             - name: {{ .Values.dataVolume.name }}
               mountPath: {{ .Values.dataVolume.mountPath }}
             {{- end }}
+            {{- if .Values.requisitionVolume.enabled }}
+            - name: {{ .Values.requisitionVolume.name }}
+              mountPath: {{ .Values.requisitionVolume.mountPath }}
+            {{- end }}
             {{- if .Values.logsVolume.enabled }}
             - name: {{ .Values.logsVolume.name }}
               mountPath: {{ .Values.logsVolume.mountPath }}
@@ -431,6 +435,11 @@ spec:
         - name: {{ .Values.dataVolume.name }}
           persistentVolumeClaim:
             claimName: {{ .Values.dataVolume.name }}
+        {{- end }}
+        {{- if .Values.requisitionVolume.enabled }}
+        - name: {{ .Values.requisitionVolume.name }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.requisitionVolume.name }}
         {{- end }}
         {{- if .Values.logsVolume.enabled }}
         - name: {{ .Values.logsVolume.name }}

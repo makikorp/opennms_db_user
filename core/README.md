@@ -85,19 +85,17 @@ autoscaling:
   maxReplicas: 5
   targetCPUUtilizationPercentage: 70
 
-# Ingress configuration
-ingress:
+# Gateway API routing
+gateway:
   enabled: true
-  className: "nginx"
+  name: "my-gateway"
+  sectionName: "https"
   hosts:
-    - host: "opennms.example.com"
-      paths:
-        - path: /opennms
-          pathType: Prefix
-  tls:
-    - secretName: opennms-tls
-      hosts:
-        - opennms.example.com
+    - opennms.example.com
+  rootRedirect: true
+  paths:
+    - path: /opennms
+      pathType: PathPrefix
 ```
 
 Deploy:
@@ -206,6 +204,12 @@ helm install opennms-core ./core \
 | `etcArchiveVolume.storageClass` | Storage class; empty uses cluster default | `""` |
 | `etcArchiveVolume.size` | PVC storage request | `1Gi` |
 | `etcArchiveVolume.accessMode` | PVC access mode | `ReadWriteOnce` |
+| `requisitionVolume.enabled` | Enable PVC for requisition files used in node/service provisioning | `true` |
+| `requisitionVolume.name` | PVC name | `opennms-requisition-volume` |
+| `requisitionVolume.mountPath` | Mount path inside the container | `/opt/opennms/etc/imports` |
+| `requisitionVolume.storageClass` | Storage class; empty uses cluster default | `""` |
+| `requisitionVolume.size` | PVC storage request | `1Gi` |
+| `requisitionVolume.accessMode` | PVC access mode (`ReadWriteMany` for shared storage across replicas) | `ReadWriteOnce` |
 | `logsVolume.enabled` | Enable PVC for OpenNMS log files | `false` |
 | `logsVolume.name` | PVC name | `opennms-logs-volume` |
 | `logsVolume.mountPath` | Mount path inside the container | `/opt/opennms/log` |

@@ -56,6 +56,24 @@
       "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
       "description": "Fullname override"
     },
+    "adminPassword": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "description": "Admin password; leave empty to auto-generate a secure random password on first install"
+        },
+        "setOnRestart": {
+          "type": "boolean",
+          "default": true,
+          "description": "Re-apply the admin password on every core pod restart via a postStart lifecycle hook"
+        }
+      },
+      "required": [
+        "setOnRestart"
+      ],
+      "description": "OpenNMS Core admin credentials"
+    },
     "multiTenancy": {
       "type": "object",
       "properties": {
@@ -927,79 +945,6 @@
       ],
       "description": "Route configuration"
     },
-    "ingress": {
-      "type": "object",
-      "properties": {
-        "enabled": {
-          "type": "boolean",
-          "default": false,
-          "description": "Enable this feature"
-        },
-        "className": {
-          "type": "string",
-          "pattern": "^$|^[a-zA-Z][a-zA-Z0-9_-]*$",
-          "description": "Class name"
-        },
-        "annotations": {
-          "type": "object",
-          "additionalProperties": true,
-          "description": "Annotations"
-        },
-        "hosts": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "host": {
-                "type": "string",
-                "default": "opennms.example.com",
-                "description": "Hostname"
-              },
-              "paths": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "path": {
-                      "type": "string",
-                      "default": "/",
-                      "description": "Path"
-                    },
-                    "pathType": {
-                      "type": "string",
-                      "default": "Prefix",
-                      "description": "Path type"
-                    }
-                  },
-                  "required": [
-                    "path",
-                    "pathType"
-                  ]
-                },
-                "description": "Paths list"
-              }
-            },
-            "required": [
-              "host",
-              "paths"
-            ]
-          },
-          "description": "Hosts list"
-        },
-        "tls": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          },
-          "description": "TLS configuration"
-        }
-      },
-      "required": [
-        "enabled",
-        "hosts"
-      ],
-      "description": "Ingress configuration"
-    },
     "gateway": {
       "type": "object",
       "properties": {
@@ -1333,17 +1278,17 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "default": true,
+          "default": false,
           "description": "Enable this feature"
         },
         "name": {
           "type": "string",
-          "default": "opennms-data",
+          "default": "opennms-data-volume",
           "description": "Volume name"
         },
         "mountPath": {
           "type": "string",
-          "default": "/opt/opennms/data",
+          "default": "/opennms-data",
           "description": "Mount path for the data volume"
         },
         "storageClass": {
@@ -1378,12 +1323,12 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "default": true,
+          "default": false,
           "description": "Enable this feature"
         },
         "name": {
           "type": "string",
-          "default": "opennms-etc-archive",
+          "default": "opennms-etc-archive-volume",
           "description": "Volume name"
         },
         "mountPath": {
@@ -1418,12 +1363,102 @@
       ],
       "description": "PVC-backed volume for storing backup of etc/datacollection config files migrated during upgrade"
     },
-    "mibVolume": {
+    "requisitionVolume": {
       "type": "object",
       "properties": {
         "enabled": {
           "type": "boolean",
           "default": true,
+          "description": "Enable this feature"
+        },
+        "name": {
+          "type": "string",
+          "default": "opennms-requisition-volume",
+          "description": "Volume name"
+        },
+        "mountPath": {
+          "type": "string",
+          "default": "/opt/opennms/etc/imports",
+          "description": "Mount path for the requisition volume"
+        },
+        "storageClass": {
+          "type": "string",
+          "default": "",
+          "description": "Storage class name; empty string uses the cluster default"
+        },
+        "size": {
+          "type": "string",
+          "default": "1Gi",
+          "description": "PVC storage request size"
+        },
+        "accessMode": {
+          "type": "string",
+          "default": "ReadWriteOnce",
+          "enum": ["ReadWriteOnce", "ReadWriteMany", "ReadOnlyMany"],
+          "description": "PVC access mode; use ReadWriteMany for shared NFS-backed storage across replicas"
+        }
+      },
+      "required": [
+        "enabled",
+        "name",
+        "mountPath",
+        "storageClass",
+        "size",
+        "accessMode"
+      ],
+      "description": "PVC-backed volume for storing requisition files used for node and service provisioning"
+    },
+    "logsVolume": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "name": {
+          "type": "string",
+          "default": "opennms-logs-volume",
+          "description": "Volume name"
+        },
+        "mountPath": {
+          "type": "string",
+          "default": "/opt/opennms/log",
+          "description": "Mount path for the logs volume"
+        },
+        "storageClass": {
+          "type": "string",
+          "default": "",
+          "description": "Storage class name; empty string uses the cluster default"
+        },
+        "size": {
+          "type": "string",
+          "default": "1Gi",
+          "description": "PVC storage request size"
+        },
+        "accessMode": {
+          "type": "string",
+          "default": "ReadWriteOnce",
+          "enum": ["ReadWriteOnce", "ReadWriteMany", "ReadOnlyMany"],
+          "description": "PVC access mode; use ReadWriteMany for shared NFS-backed storage across replicas"
+        }
+      },
+      "required": [
+        "enabled",
+        "name",
+        "mountPath",
+        "storageClass",
+        "size",
+        "accessMode"
+      ],
+      "description": "PVC-backed volume for storing OpenNMS log files"
+    },
+    "mibVolume": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
           "description": "Enable this feature"
         },
         "name": {
