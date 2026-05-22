@@ -223,6 +223,9 @@ helm install opennms-core ./core \
 | `overlayVolume.storageClass` | Storage class; empty uses cluster default | `""` |
 | `overlayVolume.size` | PVC storage request | `1Gi` |
 | `overlayVolume.accessMode` | PVC access mode | `ReadWriteOnce` |
+| `overlayConfigMaps` | List of ConfigMaps to overlay onto `/opt/opennms-overlay` before startup | `[]` |
+| `overlayConfigMaps[].name` | Name of the ConfigMap to mount | — |
+| `overlayConfigMaps[].unzip` | Treat ConfigMap keys as `.zip` archives to extract (instead of plain file copy) | `false` |
 
 ### Multi-Tenancy
 
@@ -374,6 +377,46 @@ postgresql:
     enabled: true
     mode: "require"
     certificatesSecret: "postgres-certs"
+```
+
+### Configuration Overlays
+
+`overlayConfigMaps` lets you inject custom configuration files into the Core pod without modifying the base image. An init container copies the ConfigMap contents into `/opt/opennms-overlay` before `entrypoint.sh` runs, so OpenNMS starts with your customizations already in place.
+
+**Plain file overlay** — ConfigMap keys are copied directly into `/opt/opennms-overlay`:
+
+```yaml
+overlayConfigMaps:
+  - name: my-opennms-etc-overlay       # files land in /opt/opennms-overlay/
+  - name: my-surveillance-categories   # applied after, in order
+```
+
+**Zip archive overlay** — set `unzip: true` when the ConfigMap contains `.zip` keys. The archive is extracted into `/opt/opennms-overlay`:
+
+```yaml
+overlayConfigMaps:
+  - name: my-config-bundle
+    unzip: true
+```
+
+**Layered with `overlayVolume`** — when both are set, the PVC is copied in first as a base layer and then ConfigMaps are applied on top. Files present in both sources are overwritten by the ConfigMap version:
+
+```yaml
+overlayVolume:
+  enabled: true
+  name: opennms-overlay-pvc
+  size: 1Gi
+
+overlayConfigMaps:
+  - name: my-etc-overrides    # wins over anything already in the PVC
+```
+
+> **Ordering**: entries are processed in list order. Lower index = applied first, so later entries override earlier ones for conflicting paths.
+
+**Debug overlay processing** — check the init container logs:
+
+```bash
+kubectl logs -n opennms <core-pod> -c overlay-configmaps
 ```
 
 ## Verification

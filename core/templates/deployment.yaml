@@ -30,6 +30,58 @@ spec:
       serviceAccountName: {{ include "core.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if .Values.overlayConfigMaps }}
+      initContainers:
+        - name: overlay-configmaps
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - /bin/bash
+            - -c
+            - |
+              OVERLAY_CONFIG_MAPS="/opennms-overlay-configmaps"
+              OVERLAY_DIR="/opt/opennms-overlay"
+              mkdir -p "${OVERLAY_DIR}"
+              {{- if .Values.overlayVolume.enabled }}
+              if [ -d /opt/opennms-overlay-pvc ]; then
+                echo "Copying overlay volume base layer ..."
+                rsync -arO -L --exclude='..*' --no-perms --no-owner --no-group --out-format="%n %C" /opt/opennms-overlay-pvc/ ${OVERLAY_DIR}/ | sed 's/^/    /'
+              fi
+              {{- end }}
+              if [ -d "${OVERLAY_CONFIG_MAPS}" ]; then
+                echo "Processing overlay config maps ..."
+                for dir in $(ls -1d ${OVERLAY_CONFIG_MAPS}/* | sort -t/ -k3 -n); do
+                  if [[ $(basename $dir) =~ .*-unzip ]]; then
+                    for zip in $(ls -1 ${dir}/*.zip | sort); do
+                      echo "  Extracting files from $zip to ${OVERLAY_DIR}/ ..."
+                      unzip -o -d ${OVERLAY_DIR} ${zip} | sed 's/^/    /'
+                    done
+                  else
+                    echo "  Copying files from $dir to ${OVERLAY_DIR}/ ..."
+                    rsync -arO -L --exclude='..*' --no-perms --no-owner --no-group --out-format="%n %C" $dir/ ${OVERLAY_DIR}/ | sed 's/^/    /'
+                  fi
+                done
+              fi
+          volumeMounts:
+            - name: overlay-configmaps-work
+              mountPath: /opt/opennms-overlay
+            {{- if .Values.overlayVolume.enabled }}
+            - name: {{ .Values.overlayVolume.name }}
+              mountPath: /opt/opennms-overlay-pvc
+              readOnly: true
+            {{- end }}
+            {{- range $k, $r := .Values.overlayConfigMaps }}
+            - name: overlay-configmap-{{ $k }}
+              {{- if $r.unzip }}
+              mountPath: /opennms-overlay-configmaps/{{ $k }}-unzip
+              {{- else if $r.path }}
+              mountPath: /opennms-overlay-configmaps/{{ $k }}/{{ $r.path }}
+              {{- else }}
+              mountPath: /opennms-overlay-configmaps/{{ $k }}
+              {{- end }}
+              readOnly: true
+            {{- end }}
+      {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           securityContext:
@@ -228,9 +280,13 @@ spec:
             - name: {{ .Values.mibVolume.name }}
               mountPath: {{ .Values.mibVolume.mountPath }}
             {{- end }}
-            {{- if .Values.overlayVolume.enabled }}
+            {{- if and .Values.overlayVolume.enabled (not .Values.overlayConfigMaps) }}
             - name: {{ .Values.overlayVolume.name }}
               mountPath: {{ .Values.overlayVolume.mountPath }}
+            {{- end }}
+            {{- if .Values.overlayConfigMaps }}
+            - name: overlay-configmaps-work
+              mountPath: /opt/opennms-overlay
             {{- end }}
           {{- if $mounts }}
             {{- toYaml $mounts | nindent 12 }}
@@ -274,6 +330,19 @@ spec:
           persistentVolumeClaim:
             claimName: {{ .Values.overlayVolume.name }}
         {{- end }}
+      {{- range $k, $r := .Values.overlayConfigMaps }}
+        - name: overlay-configmap-{{ $k }}
+          configMap:
+            name: {{ $r.name | quote }}
+            {{- if $r.items }}
+            items:
+              {{- toYaml $r.items | nindent 14 }}
+            {{- end }}
+      {{- end }}
+      {{- if .Values.overlayConfigMaps }}
+        - name: overlay-configmaps-work
+          emptyDir: {}
+      {{- end }}
       {{- if $vols }}
         {{- toYaml $vols | nindent 8 }}
       {{- end }}

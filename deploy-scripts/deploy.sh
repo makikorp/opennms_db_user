@@ -57,6 +57,12 @@ ${YELLOW}Gateway Options:${NC}
   --gateway-listener NAME        Gateway listener/sectionName to target (optional)
   --auto-create-gateway          Create Gateway if missing
 
+${YELLOW}Overlay ConfigMaps:${NC}
+  --overlay-configmap NAME[:unzip]
+                                 Mount a ConfigMap as an overlay onto /opt/opennms-overlay before
+                                 startup. Append :unzip to extract zip archives instead of plain copy.
+                                 Can be specified multiple times; order determines apply order.
+
 ${YELLOW}Other:${NC}
   --skip-confirm                 Skip confirmation prompt
   --dry-run                      Show what would be deployed without deploying
@@ -87,6 +93,7 @@ KAFKA_UI_HOST="kafka-ui.example.com"
 GRAFANA_HOST="grafana.example.com"
 GRAFANA_PASSWORD="admin"
 ADMIN_PASSWORD=""
+OVERLAY_CONFIGMAPS=()
 SKIP_CONFIRM=false
 DRY_RUN=false
 VERBOSE=false
@@ -113,6 +120,7 @@ while [[ $# -gt 0 ]]; do
     --grafana-host)                    GRAFANA_HOST="$2";                 shift 2 ;;
     --grafana-password)                GRAFANA_PASSWORD="$2";             shift 2 ;;
     --admin-password)                  ADMIN_PASSWORD="$2";               shift 2 ;;
+    --overlay-configmap)               OVERLAY_CONFIGMAPS+=("$2");        shift 2 ;;
     --skip-confirm)                    SKIP_CONFIRM=true;                 shift ;;
     --dry-run)                         DRY_RUN=true;                      shift ;;
     --verbose)                         VERBOSE=true;                      shift ;;
@@ -519,6 +527,17 @@ else
 gateway:
   enabled: false
 EOF
+fi
+
+if [[ ${#OVERLAY_CONFIGMAPS[@]} -gt 0 ]]; then
+  echo "overlayConfigMaps:" >> "${TEMP_VALUES_FILE}"
+  for cm in "${OVERLAY_CONFIGMAPS[@]}"; do
+    name="${cm%%:*}"
+    suffix="${cm#*:}"
+    echo "  - name: \"${name}\"" >> "${TEMP_VALUES_FILE}"
+    [[ "$suffix" == "unzip" && "$suffix" != "$cm" ]] && echo "    unzip: true" >> "${TEMP_VALUES_FILE}"
+  done
+  echo "" >> "${TEMP_VALUES_FILE}"
 fi
 
 if [[ "$VERBOSE" == "true" ]]; then

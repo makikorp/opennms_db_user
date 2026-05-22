@@ -1463,6 +1463,97 @@
       ],
       "description": "PVC-backed volume for storing SNMP MIB files"
     },
+    "overlayVolume": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "name": {
+          "type": "string",
+          "default": "opennms-overlay-volume",
+          "description": "Volume name"
+        },
+        "mountPath": {
+          "type": "string",
+          "default": "/opt/opennms-overlay",
+          "description": "Mount path for the overlay volume"
+        },
+        "storageClass": {
+          "type": "string",
+          "default": "",
+          "description": "Storage class name; empty string uses the cluster default"
+        },
+        "size": {
+          "type": "string",
+          "default": "1Gi",
+          "description": "PVC storage request size"
+        },
+        "accessMode": {
+          "type": "string",
+          "default": "ReadWriteOnce",
+          "enum": ["ReadWriteOnce", "ReadWriteMany", "ReadOnlyMany"],
+          "description": "PVC access mode"
+        }
+      },
+      "required": [
+        "enabled",
+        "name",
+        "mountPath",
+        "storageClass",
+        "size",
+        "accessMode"
+      ],
+      "description": "PVC-backed volume for custom overlay files; serves as the base layer when overlayConfigMaps is also set"
+    },
+    "overlayConfigMaps": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the ConfigMap to mount as an overlay"
+          },
+          "unzip": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, ConfigMap keys are treated as .zip archives to be extracted"
+          },
+          "path": {
+            "type": "string",
+            "description": "Target subdirectory within the overlay (e.g. jetty-webapps/opennms/WEB-INF). All ConfigMap keys are mounted into this directory, preserving the path when rsynced into /opt/opennms-overlay. Cannot be used with unzip."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "ConfigMap key to map"
+                },
+                "path": {
+                  "type": "string",
+                  "description": "Relative path within the mount directory, including any subdirectories"
+                }
+              },
+              "required": ["key", "path"],
+              "additionalProperties": false
+            },
+            "description": "Map specific ConfigMap keys to paths within the mount, preserving subdirectory structure for the overlay"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "description": "List of ConfigMaps whose contents are copied into /opt/opennms-overlay by an init container before startup. When overlayVolume is also enabled, the PVC is used as the base layer and ConfigMaps are applied on top."
+    },
     "volumes": {
       "type": "array",
       "items": {

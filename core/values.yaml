@@ -31,6 +31,10 @@ imagePullSecrets: []
 nameOverride: ""
 fullnameOverride: ""
 
+# Use this setting to add list of ConfigMaps that will be copied to overlay directory that is mounted in core pod.
+# This can be used to add custom configuration files or override existing ones without modifying the base image.
+overlayConfigMaps: []
+
 # Multi-tenancy configuration
 # Enable this when deploying multiple OpenNMS instances in the same cluster
 multiTenancy:
