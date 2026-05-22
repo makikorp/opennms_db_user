@@ -1,0 +1,22 @@
+{{- if and .Values.plugins.enabled (include "core.plugins.hasConfigFiles" .) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "core.fullname" . }}-plugin-config
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+data:
+  {{- range .Values.plugins.list }}
+  {{- if .enabled }}
+  {{- $pluginName := .name }}
+  {{- range .bootFiles }}
+  {{ $pluginName }}-boot-{{ .name }}: |
+    {{- .content | nindent 4 }}
+  {{- end }}
+  {{- range .configFiles }}
+  {{ $pluginName }}-config-{{ .name }}: |
+    {{- .content | nindent 4 }}
+  {{- end }}
+  {{- end }}
+  {{- end }}
+{{- end }}

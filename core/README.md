@@ -227,6 +227,28 @@ helm install opennms-core ./core \
 | `overlayConfigMaps[].name` | Name of the ConfigMap to mount | — |
 | `overlayConfigMaps[].unzip` | Treat ConfigMap keys as `.zip` archives to extract (instead of plain file copy) | `false` |
 
+### Plugins
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `plugins.enabled` | Enable plugin management via init container | `false` |
+| `plugins.deployVolume.name` | PVC name for the Karaf hot-deploy folder | `opennms-plugins-deploy` |
+| `plugins.deployVolume.storageClass` | Storage class; empty uses cluster default | `""` |
+| `plugins.deployVolume.size` | PVC storage request | `2Gi` |
+| `plugins.deployVolume.accessMode` | PVC access mode | `ReadWriteOnce` |
+| `plugins.list[].name` | Unique plugin identifier | — |
+| `plugins.list[].enabled` | Set `false` to disable without removing config | `true` |
+| `plugins.list[].source` | Download source: `url` or `maven` | — |
+| `plugins.list[].url` | Direct HTTPS download URL for the `.kar`/`.jar` bundle (required when `source=url`) | — |
+| `plugins.list[].repository` | Maven/Nexus repository base URL (required when `source=maven`) | — |
+| `plugins.list[].artifact` | Maven coordinates `groupId:artifactId:version[:ext]` (required when `source=maven`) | — |
+| `plugins.list[].auth.enabled` | Enable authenticated download | `false` |
+| `plugins.list[].auth.secretName` | Name of an existing K8s secret with repository credentials | `""` |
+| `plugins.list[].auth.usernameKey` | Key in the secret holding the username | `username` |
+| `plugins.list[].auth.passwordKey` | Key in the secret holding the password | `password` |
+| `plugins.list[].bootFiles` | Files written to `/opt/opennms/etc/featuresBoot.d/` — Karaf reads these at startup to activate features | `[]` |
+| `plugins.list[].configFiles` | Karaf/OSGi configuration files written to `/opt/opennms/etc/` | `[]` |
+
 ### Multi-Tenancy
 
 | Parameter | Description | Default |
@@ -378,6 +400,70 @@ postgresql:
     mode: "require"
     certificatesSecret: "postgres-certs"
 ```
+
+### Plugins
+
+An init container (`install-plugins`) runs before OpenNMS starts. It downloads plugin bundles to the Karaf hot-deploy folder and writes boot/config files into the overlay directory, so all configuration is in place when Karaf initialises.
+
+**How upgrades work**: the init container builds a list of expected filenames from the current plugin list and removes any stale `.kar`/`.jar` files on the PVC before downloading. A `helm upgrade` is all that is needed — no manual pod restart or file cleanup.
+
+**Cortex time-series plugin (public URL)**:
+
+```yaml
+plugins:
+  enabled: true
+  list:
+    - name: cortex
+      enabled: true
+      source: url
+      url: "https://github.com/OpenNMS/opennms-cortex-tss-plugin/releases/download/v2.1.0/opennms-cortex-tss-plugin-2.1.0.kar"
+      bootFiles:
+        - name: "cortex.boot"
+          content: |
+            opennms-plugins-cortex-tss
+      configFiles:
+        - name: "org.opennms.features.timeseries.cortex.cfg"
+          content: |
+            writeUrl=http://cortex-distributor.monitoring.svc:9009/api/v1/push
+            readUrl=http://cortex-query-frontend.monitoring.svc:9009/prometheus/api/v1
+            externalTagsCacheSize=1000
+            bulkheadMaxWaitDuration=0
+```
+
+**Private Nexus repository with authentication**:
+
+First create the credentials secret (do not store credentials in `values.yaml`):
+```bash
+kubectl create secret generic nexus-plugin-creds \
+  --from-literal=username=my-user \
+  --from-literal=password=my-password \
+  -n opennms
+```
+
+Then reference it:
+```yaml
+plugins:
+  enabled: true
+  list:
+    - name: acme-plugin
+      enabled: true
+      source: maven
+      repository: "https://nexus.example.com/repository/releases"
+      artifact: "com.example.opennms:acme-plugin:1.2.3:kar"
+      auth:
+        enabled: true
+        secretName: nexus-plugin-creds
+        usernameKey: username
+        passwordKey: password
+      configFiles:
+        - name: "com.example.acme.cfg"
+          content: |
+            endpoint=http://acme-service.svc:8080
+```
+
+**Upgrading a plugin**: change the `url` or `artifact` version and run `helm upgrade`. The init container removes the old `.kar` from the PVC and downloads the new one before OpenNMS starts.
+
+**Disabling a plugin temporarily**: set `enabled: false` on the entry. The pod restarts, the init container skips download and omits the plugin from the expected-files list (so the file is cleaned up), and boot/config files are not written.
 
 ### Configuration Overlays
 
@@ -543,6 +629,28 @@ kubectl describe ingress -n opennms opennms-core
 # Test connectivity to service
 kubectl exec -n opennms <core-pod> -- \
   curl -v http://opennms-core:8980/opennms/login.jsp
+```
+
+### Plugin Not Loading
+
+Check the init container log first — it shows every download attempt and stale-file cleanup:
+
+```bash
+kubectl logs -n opennms <core-pod> -c install-plugins
+```
+
+If a download fails (HTTP 401/403), verify the credentials secret and confirm `auth.secretName`, `auth.usernameKey`, and `auth.passwordKey` match the secret's actual keys:
+
+```bash
+kubectl get secret -n opennms <secret-name> -o jsonpath='{.data}' | \
+  python3 -c "import sys,json,base64; [print(k,'=',base64.b64decode(v).decode()) for k,v in json.load(sys.stdin).items()]"
+```
+
+If the plugin downloads but the feature is not active, confirm the boot file content is correct:
+
+```bash
+kubectl exec -n opennms <core-pod> -- \
+  cat /opt/opennms/etc/featuresBoot.d/<plugin>.boot
 ```
 
 ### High Memory Usage

@@ -1,0 +1,17 @@
+{{- if .Values.plugins.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.plugins.deployVolume.name }}
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.plugins.deployVolume.accessMode }}
+  {{- if .Values.plugins.deployVolume.storageClass }}
+  storageClassName: {{ .Values.plugins.deployVolume.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.plugins.deployVolume.size }}
+{{- end }}

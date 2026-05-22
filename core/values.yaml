@@ -517,6 +517,54 @@ autoscaling:
   targetCPUUtilizationPercentage: 80
   # targetMemoryUtilizationPercentage: 80
 
+# Plugin configuration
+# Manage OpenNMS plugins delivered via direct URL or Maven/Nexus repository.
+# An init container installs plugins before OpenNMS starts, so boot-file changes
+# take effect on the first pod start after a helm upgrade (no manual restart needed).
+plugins:
+  enabled: false
+
+  # Persistent volume for the Karaf hot-deploy folder (/opt/opennms/deploy).
+  # Persisting this avoids re-downloading plugins on every pod start.
+  deployVolume:
+    name: opennms-plugins-deploy
+    storageClass: ""
+    size: 2Gi
+    accessMode: ReadWriteOnce
+
+  # List of plugins to install.
+  list: []
+  # Example — Cortex time-series storage plugin:
+  # - name: cortex
+  #   enabled: true
+  #   # source: url | maven
+  #   source: url
+  #   # For source=url: direct HTTPS download URL for the .kar/.jar bundle
+  #   url: "https://github.com/OpenNMS/opennms-cortex-tss-plugin/releases/download/v2.1.0/opennms-cortex-tss-plugin-2.1.0.kar"
+  #   # For source=maven: Maven artifact coordinates and repository base URL
+  #   # repository: "https://maven.opennms.org/content/groups/opennms.org-release"
+  #   # artifact: "org.opennms.plugins:cortex-tss:2.1.0:kar"  (groupId:artifactId:version[:ext])
+  #   # Optional: reference an existing K8s secret for authenticated repositories.
+  #   # Never put credentials directly in values.yaml.
+  #   auth:
+  #     enabled: false
+  #     secretName: ""        # Name of the existing K8s secret
+  #     usernameKey: username # Key in the secret that holds the username
+  #     passwordKey: password # Key in the secret that holds the password
+  #   # Files written to /opt/opennms/etc/featuresBoot.d/ on every pod start.
+  #   # Karaf reads these at startup to activate OSGi features/bundles.
+  #   # A helm upgrade (which restarts the pod) is sufficient to pick up changes.
+  #   bootFiles: []
+  #   # - name: "cortex.boot"
+  #   #   content: |
+  #   #     opennms-plugins-cortex-tss
+  #   # Karaf/OSGi configuration files written to /opt/opennms/etc/
+  #   configFiles: []
+  #   # - name: "org.opennms.features.timeseries.cortex.cfg"
+  #   #   content: |
+  #   #     writeUrl=http://cortex-distributor/api/v1/push
+  #   #     readUrl=http://cortex-query-frontend/prometheus/api/v1
+
 dataVolume:
   # Stores OpenNMS data (e.g., RRD files, alarms, events). Should be persistent for stateful data.
   enabled: false

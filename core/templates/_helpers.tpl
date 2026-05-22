@@ -239,3 +239,19 @@ username
 password
 {{- end -}}
 {{- end -}}
+
+{{/*
+Returns "true" if any enabled plugin defines boot or config files, empty string otherwise.
+Used to conditionally create the plugin ConfigMap and its volume/mount.
+*/}}
+{{- define "core.plugins.hasConfigFiles" -}}
+{{- $result := "" -}}
+{{- range .Values.plugins.list -}}
+{{- if .enabled -}}
+{{- if or .bootFiles .configFiles -}}
+{{- $result = "true" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- $result -}}
+{{- end -}}

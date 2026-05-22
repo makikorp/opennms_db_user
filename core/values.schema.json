@@ -1554,6 +1554,164 @@
       },
       "description": "List of ConfigMaps whose contents are copied into /opt/opennms-overlay by an init container before startup. When overlayVolume is also enabled, the PVC is used as the base layer and ConfigMaps are applied on top."
     },
+    "plugins": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable plugin management via init container"
+        },
+        "deployVolume": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "default": "opennms-plugins-deploy",
+              "description": "PVC name for the Karaf hot-deploy folder"
+            },
+            "storageClass": {
+              "type": "string",
+              "default": "",
+              "description": "Storage class name; empty uses cluster default"
+            },
+            "size": {
+              "type": "string",
+              "default": "2Gi",
+              "description": "PVC storage request size"
+            },
+            "accessMode": {
+              "type": "string",
+              "default": "ReadWriteOnce",
+              "enum": ["ReadWriteOnce", "ReadWriteMany", "ReadOnlyMany"],
+              "description": "PVC access mode"
+            }
+          },
+          "required": ["name", "storageClass", "size", "accessMode"],
+          "description": "PVC for /opt/opennms/deploy — persists downloaded KARs across pod restarts"
+        },
+        "list": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Unique plugin identifier used in resource names"
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true,
+                "description": "Set false to disable a plugin without removing its config"
+              },
+              "source": {
+                "type": "string",
+                "enum": ["url", "maven"],
+                "description": "Download source: url (direct HTTPS) or maven (Maven/Nexus repository)"
+              },
+              "url": {
+                "type": "string",
+                "description": "Direct download URL for the .kar/.jar bundle (required when source=url)"
+              },
+              "repository": {
+                "type": "string",
+                "description": "Maven/Nexus repository base URL (required when source=maven)"
+              },
+              "artifact": {
+                "type": "string",
+                "description": "Maven coordinates groupId:artifactId:version[:ext] (required when source=maven)"
+              },
+              "auth": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Enable authenticated download"
+                  },
+                  "secretName": {
+                    "type": "string",
+                    "description": "Name of an existing K8s secret holding repository credentials"
+                  },
+                  "usernameKey": {
+                    "type": "string",
+                    "default": "username",
+                    "description": "Key in the secret that holds the username"
+                  },
+                  "passwordKey": {
+                    "type": "string",
+                    "default": "password",
+                    "description": "Key in the secret that holds the password"
+                  }
+                },
+                "required": ["enabled"],
+                "description": "Optional authentication for private repositories"
+              },
+              "bootFiles": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Filename written to /opt/opennms/etc/featuresBoot.d/"
+                    },
+                    "content": {
+                      "type": "string",
+                      "description": "File content (Karaf feature names, one per line)"
+                    }
+                  },
+                  "required": ["name", "content"],
+                  "additionalProperties": false
+                },
+                "description": "Files written to featuresBoot.d/ — Karaf reads these at startup to activate features"
+              },
+              "configFiles": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Filename written to /opt/opennms/etc/"
+                    },
+                    "content": {
+                      "type": "string",
+                      "description": "File content (OSGi/Karaf configuration properties)"
+                    }
+                  },
+                  "required": ["name", "content"],
+                  "additionalProperties": false
+                },
+                "description": "Karaf/OSGi configuration files written to /opt/opennms/etc/"
+              }
+            },
+            "required": ["name", "enabled", "source"],
+            "allOf": [
+              {
+                "if": {
+                  "properties": { "source": { "const": "url" } },
+                  "required": ["source"]
+                },
+                "then": { "required": ["url"] }
+              },
+              {
+                "if": {
+                  "properties": { "source": { "const": "maven" } },
+                  "required": ["source"]
+                },
+                "then": { "required": ["repository", "artifact"] }
+              }
+            ],
+            "additionalProperties": false
+          },
+          "description": "List of plugins to install"
+        }
+      },
+      "required": ["enabled", "deployVolume", "list"],
+      "description": "Manages OpenNMS plugins delivered via URL or Maven/Nexus. An init container installs plugins before OpenNMS starts."
+    },
     "volumes": {
       "type": "array",
       "items": {
@@ -1604,6 +1762,7 @@
     "startupProbe",
     "livenessProbe",
     "readinessProbe",
-    "autoscaling"
+    "autoscaling",
+    "plugins"
   ]
 }

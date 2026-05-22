@@ -13,9 +13,15 @@ spec:
       {{- include "core.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
+      {{- $hasChecksumAnnotation := and .Values.plugins.enabled (include "core.plugins.hasConfigFiles" .) }}
+      {{- if or .Values.podAnnotations $hasChecksumAnnotation }}
       annotations:
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if $hasChecksumAnnotation }}
+        checksum/plugin-config: {{ include (print $.Template.BasePath "/plugin-configmap.yaml") . | sha256sum }}
+        {{- end }}
       {{- end }}
       labels:
         {{- include "core.labels" . | nindent 8 }}
@@ -30,8 +36,9 @@ spec:
       serviceAccountName: {{ include "core.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      {{- if .Values.overlayConfigMaps }}
+      {{- if or .Values.overlayConfigMaps .Values.plugins.enabled }}
       initContainers:
+        {{- if .Values.overlayConfigMaps }}
         - name: overlay-configmaps
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
@@ -81,6 +88,117 @@ spec:
               {{- end }}
               readOnly: true
             {{- end }}
+        {{- end }}
+        {{- if .Values.plugins.enabled }}
+        - name: install-plugins
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - /bin/bash
+            - -c
+            - |
+              set -e
+              DEPLOY_DIR="/opt/opennms/deploy"
+              OVERLAY_DIR="/opt/opennms-overlay"
+              mkdir -p "${DEPLOY_DIR}" "${OVERLAY_DIR}/etc/featuresBoot.d"
+              EXPECTED_PLUGINS="{{- range .Values.plugins.list }}{{- if .enabled }}{{- if eq .source "url" }} {{ .url | base }}{{- else if eq .source "maven" }}{{- $parts := splitList ":" .artifact }}{{- $artifactId := index $parts 1 }}{{- $version := index $parts 2 }}{{- $ext := "jar" }}{{- if gt (len $parts) 3 }}{{- $ext = index $parts 3 }}{{- end }} {{ printf "%s-%s.%s" $artifactId $version $ext }}{{- end }}{{- end }}{{- end }}"
+              echo "Cleaning stale plugins from ${DEPLOY_DIR} ..."
+              for f in "${DEPLOY_DIR}"/*.kar "${DEPLOY_DIR}"/*.jar; do
+                [ -f "$f" ] || continue
+                fname=$(basename "$f")
+                if ! echo " ${EXPECTED_PLUGINS} " | grep -qF " ${fname} "; then
+                  echo "  Removing stale: ${fname}"
+                  rm -f "${f}"
+                fi
+              done
+              {{- if and .Values.overlayVolume.enabled (not .Values.overlayConfigMaps) }}
+              if [ -d /opt/opennms-overlay-pvc ]; then
+                echo "Copying overlay volume base layer ..."
+                rsync -arO -L --exclude='..*' --no-perms --no-owner --no-group --out-format="%n %C" /opt/opennms-overlay-pvc/ "${OVERLAY_DIR}/" | sed 's/^/    /'
+              fi
+              {{- end }}
+              {{- range .Values.plugins.list }}
+              {{- if .enabled }}
+              {{- $pluginName := .name }}
+              echo "=== Processing plugin: {{ .name }} ==="
+              {{- if eq .source "url" }}
+              PLUGIN_FILE="{{ .url | base }}"
+              if [ ! -f "${DEPLOY_DIR}/${PLUGIN_FILE}" ]; then
+                echo "  Downloading from {{ .url }} ..."
+                {{- if and .auth .auth.enabled }}
+                PLUGIN_USER=$(cat /plugin-secrets/{{ .name }}/username 2>/dev/null)
+                PLUGIN_PASS=$(cat /plugin-secrets/{{ .name }}/password 2>/dev/null)
+                curl -fsSL -u "${PLUGIN_USER}:${PLUGIN_PASS}" "{{ .url }}" -o "${DEPLOY_DIR}/${PLUGIN_FILE}"
+                unset PLUGIN_USER PLUGIN_PASS
+                {{- else }}
+                curl -fsSL "{{ .url }}" -o "${DEPLOY_DIR}/${PLUGIN_FILE}"
+                {{- end }}
+                echo "  Downloaded ${PLUGIN_FILE}"
+              else
+                echo "  ${PLUGIN_FILE} already cached, skipping download"
+              fi
+              {{- else if eq .source "maven" }}
+              {{- $parts := splitList ":" .artifact }}
+              {{- $groupId := index $parts 0 }}
+              {{- $artifactId := index $parts 1 }}
+              {{- $version := index $parts 2 }}
+              {{- $ext := "jar" }}
+              {{- if gt (len $parts) 3 }}{{- $ext = index $parts 3 }}{{- end }}
+              {{- $groupPath := $groupId | replace "." "/" }}
+              {{- $filename := printf "%s-%s.%s" $artifactId $version $ext }}
+              {{- $repoBase := trimSuffix "/" .repository }}
+              {{- $mavenUrl := printf "%s/%s/%s/%s/%s" $repoBase $groupPath $artifactId $version $filename }}
+              PLUGIN_FILE="{{ $filename }}"
+              if [ ! -f "${DEPLOY_DIR}/${PLUGIN_FILE}" ]; then
+                echo "  Downloading from Maven: {{ $mavenUrl }} ..."
+                {{- if and .auth .auth.enabled }}
+                PLUGIN_USER=$(cat /plugin-secrets/{{ .name }}/username 2>/dev/null)
+                PLUGIN_PASS=$(cat /plugin-secrets/{{ .name }}/password 2>/dev/null)
+                curl -fsSL -u "${PLUGIN_USER}:${PLUGIN_PASS}" "{{ $mavenUrl }}" -o "${DEPLOY_DIR}/${PLUGIN_FILE}"
+                unset PLUGIN_USER PLUGIN_PASS
+                {{- else }}
+                curl -fsSL "{{ $mavenUrl }}" -o "${DEPLOY_DIR}/${PLUGIN_FILE}"
+                {{- end }}
+                echo "  Downloaded ${PLUGIN_FILE}"
+              else
+                echo "  ${PLUGIN_FILE} already cached, skipping download"
+              fi
+              {{- end }}
+              {{- range .bootFiles }}
+              echo "  Writing boot file: featuresBoot.d/{{ .name }}"
+              cp /plugin-configs/{{ $pluginName }}-boot-{{ .name }} "${OVERLAY_DIR}/etc/featuresBoot.d/{{ .name }}"
+              {{- end }}
+              {{- range .configFiles }}
+              echo "  Writing config: etc/{{ .name }}"
+              mkdir -p "${OVERLAY_DIR}/etc"
+              cp /plugin-configs/{{ $pluginName }}-config-{{ .name }} "${OVERLAY_DIR}/etc/{{ .name }}"
+              {{- end }}
+              {{- end }}
+              {{- end }}
+              echo "Plugin installation complete."
+          volumeMounts:
+            - name: overlay-configmaps-work
+              mountPath: /opt/opennms-overlay
+            - name: {{ .Values.plugins.deployVolume.name }}
+              mountPath: /opt/opennms/deploy
+            {{- if and .Values.overlayVolume.enabled (not .Values.overlayConfigMaps) }}
+            - name: {{ .Values.overlayVolume.name }}
+              mountPath: /opt/opennms-overlay-pvc
+              readOnly: true
+            {{- end }}
+            {{- if include "core.plugins.hasConfigFiles" . }}
+            - name: {{ include "core.fullname" . }}-plugin-config
+              mountPath: /plugin-configs
+              readOnly: true
+            {{- end }}
+            {{- range .Values.plugins.list }}
+            {{- if and .enabled .auth .auth.enabled .auth.secretName }}
+            - name: plugin-auth-{{ .name }}
+              mountPath: /plugin-secrets/{{ .name }}
+              readOnly: true
+            {{- end }}
+            {{- end }}
+        {{- end }}
       {{- end }}
       containers:
         - name: {{ .Chart.Name }}
@@ -280,13 +398,17 @@ spec:
             - name: {{ .Values.mibVolume.name }}
               mountPath: {{ .Values.mibVolume.mountPath }}
             {{- end }}
-            {{- if and .Values.overlayVolume.enabled (not .Values.overlayConfigMaps) }}
+            {{- if and .Values.overlayVolume.enabled (not (or .Values.overlayConfigMaps .Values.plugins.enabled)) }}
             - name: {{ .Values.overlayVolume.name }}
               mountPath: {{ .Values.overlayVolume.mountPath }}
             {{- end }}
-            {{- if .Values.overlayConfigMaps }}
+            {{- if or .Values.overlayConfigMaps .Values.plugins.enabled }}
             - name: overlay-configmaps-work
               mountPath: /opt/opennms-overlay
+            {{- end }}
+            {{- if .Values.plugins.enabled }}
+            - name: {{ .Values.plugins.deployVolume.name }}
+              mountPath: /opt/opennms/deploy
             {{- end }}
           {{- if $mounts }}
             {{- toYaml $mounts | nindent 12 }}
@@ -339,9 +461,31 @@ spec:
               {{- toYaml $r.items | nindent 14 }}
             {{- end }}
       {{- end }}
-      {{- if .Values.overlayConfigMaps }}
+      {{- if or .Values.overlayConfigMaps .Values.plugins.enabled }}
         - name: overlay-configmaps-work
           emptyDir: {}
+      {{- end }}
+      {{- if .Values.plugins.enabled }}
+        - name: {{ .Values.plugins.deployVolume.name }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.plugins.deployVolume.name }}
+        {{- if include "core.plugins.hasConfigFiles" . }}
+        - name: {{ include "core.fullname" . }}-plugin-config
+          configMap:
+            name: {{ include "core.fullname" . }}-plugin-config
+        {{- end }}
+        {{- range .Values.plugins.list }}
+        {{- if and .enabled .auth .auth.enabled .auth.secretName }}
+        - name: plugin-auth-{{ .name }}
+          secret:
+            secretName: {{ .auth.secretName }}
+            items:
+              - key: {{ .auth.usernameKey | default "username" }}
+                path: username
+              - key: {{ .auth.passwordKey | default "password" }}
+                path: password
+        {{- end }}
+        {{- end }}
       {{- end }}
       {{- if $vols }}
         {{- toYaml $vols | nindent 8 }}
