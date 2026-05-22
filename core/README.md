@@ -164,10 +164,6 @@ helm install opennms-core ./core \
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `ingress.enabled` | Enable ingress resource | `false` |
-| `ingress.className` | Ingress controller class | `""` |
-| `ingress.hosts[0].host` | Ingress hostname | `opennms.example.com` |
-| `ingress.tls` | TLS configuration | `[]` |
 | `gateway.enabled` | Enable Gateway API HTTPRoute | `false` |
 | `gateway.name` | Gateway resource name to attach to | `""` |
 | `gateway.namespace` | Namespace of the Gateway resource | `""` |
@@ -175,7 +171,12 @@ helm install opennms-core ./core \
 | `gateway.hosts` | Hostnames to match | `[opennms.example.com]` |
 | `gateway.paths` | Path rules (`path` + `pathType`) | `[{path: /opennms, pathType: PathPrefix}]` |
 | `gateway.rootRedirect` | Add a 301 redirect from `/` to `/opennms` | `true` |
-| `route.enabled` | Enable OpenShift route | `false` |
+| `route.enabled` | Enable OpenShift Route | `false` |
+| `route.host` | Hostname for the route (auto-generated if empty) | `""` |
+| `route.path` | Path for the route | `""` |
+| `route.annotations` | Annotations for the route | `{}` |
+| `route.tls` | TLS configuration (e.g. `termination: edge`) | `{}` |
+| `route.wildcardPolicy` | Wildcard policy (`None` or `Subdomain`) | `None` |
 | `networkPolicy.enabled` | Enable network policies | `false` |
 
 ### High Availability & Scaling
@@ -267,8 +268,8 @@ The password is read from a mounted Kubernetes Secret (`<release>-core-admin-sec
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `adminPassword` | Admin password (auto-generated if empty) | `""` |
-| `adminPasswordJob.setOnRestart` | Re-apply the admin password on every pod start via a postStart lifecycle hook | `true` |
+| `adminPassword.value` | Admin password (auto-generated if empty) | `""` |
+| `adminPassword.setOnRestart` | Re-apply the admin password on every pod start via a postStart lifecycle hook | `true` |
 
 ## Examples
 
@@ -314,24 +315,33 @@ resources:
     memory: 8Gi
 ```
 
-### HTTPS with Ingress
+### HTTPS with Gateway API
 
 ```yaml
-ingress:
+gateway:
   enabled: true
-  className: "nginx"
-  annotations:
-    cert-manager.io/cluster-issuer: "letsencrypt-prod"
-    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+  name: "my-gateway"
+  sectionName: "https"
   hosts:
-    - host: "opennms.company.com"
-      paths:
-        - path: /opennms
-          pathType: Prefix
+    - opennms.company.com
+  rootRedirect: true
+  paths:
+    - path: /opennms
+      pathType: PathPrefix
+```
+
+> TLS is configured on the Gateway listener itself, not in this chart.
+
+### HTTPS with OpenShift Route
+
+```yaml
+route:
+  enabled: true
+  host: "opennms.company.com"
+  path: /opennms
   tls:
-    - secretName: opennms-tls
-      hosts:
-        - opennms.company.com
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
 ```
 
 ### Multi-Tenant Deployment
