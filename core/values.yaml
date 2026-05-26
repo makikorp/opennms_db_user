@@ -585,7 +585,7 @@ karafDataVolume:
   # Persisting this directory prevents startup failures after an unclean pod shutdown, where
   # Karaf would otherwise reference downloaded JAR paths that no longer exist on the ephemeral
   # filesystem.
-  enabled: true
+  enabled: false
   name: opennms-karaf-data-volume
   mountPath: "/opt/opennms/data"
   storageClass: ""
