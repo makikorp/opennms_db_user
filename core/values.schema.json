@@ -1083,6 +1083,28 @@
       "additionalProperties": true,
       "description": "CPU and memory resource limits and requests"
     },
+    "karaf": {
+      "type": "object",
+      "description": "Karaf runtime startup settings",
+      "properties": {
+        "cleanAll": {
+          "type": "boolean",
+          "default": false,
+          "description": "Wipe the entire Karaf work/cache directory on startup (KARAF_CLEAN_ALL)"
+        },
+        "cleanCache": {
+          "type": "boolean",
+          "default": true,
+          "description": "Wipe only the Karaf OSGi bundle cache on startup (KARAF_CLEAN_CACHE)"
+        }
+      },
+      "additionalProperties": false
+    },
+    "terminationGracePeriodSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Seconds Kubernetes waits after SIGTERM before sending SIGKILL. Should be long enough for the preStop hook to run /opt/opennms/bin/stop."
+    },
     "startupProbe": {
       "type": "object",
       "properties": {
@@ -1272,6 +1294,51 @@
         "targetCPUUtilizationPercentage"
       ],
       "description": "Autoscaling configuration"
+    },
+    "karafDataVolume": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable this feature"
+        },
+        "name": {
+          "type": "string",
+          "default": "opennms-karaf-data-volume",
+          "description": "Volume name"
+        },
+        "mountPath": {
+          "type": "string",
+          "default": "/opt/opennms/data",
+          "description": "Mount path for the Karaf data volume"
+        },
+        "storageClass": {
+          "type": "string",
+          "default": "",
+          "description": "Storage class name; empty string uses the cluster default"
+        },
+        "size": {
+          "type": "string",
+          "default": "5Gi",
+          "description": "PVC storage request size"
+        },
+        "accessMode": {
+          "type": "string",
+          "default": "ReadWriteOnce",
+          "enum": ["ReadWriteOnce", "ReadWriteMany", "ReadOnlyMany"],
+          "description": "PVC access mode"
+        }
+      },
+      "required": [
+        "enabled",
+        "name",
+        "mountPath",
+        "storageClass",
+        "size",
+        "accessMode"
+      ],
+      "description": "PVC-backed volume for the Karaf runtime data directory (/opt/opennms/data), including Maven artifact cache, OSGi bundle cache, and Jetty JSP scratch space"
     },
     "dataVolume": {
       "type": "object",
@@ -1798,6 +1865,7 @@
     "livenessProbe",
     "readinessProbe",
     "autoscaling",
-    "plugins"
+    "plugins",
+    "karaf"
   ]
 }

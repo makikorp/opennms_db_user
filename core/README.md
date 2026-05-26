@@ -192,6 +192,12 @@ helm install opennms-core ./core \
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
+| `karafDataVolume.enabled` | Enable PVC for Karaf runtime data (`/opt/opennms/data`). Prevents startup failures after unclean pod shutdown caused by missing Karaf Maven cache or Jetty JSP scratch files | `false` |
+| `karafDataVolume.name` | PVC name | `opennms-karaf-data-volume` |
+| `karafDataVolume.mountPath` | Mount path inside the container | `/opt/opennms/data` |
+| `karafDataVolume.storageClass` | Storage class; empty uses cluster default | `""` |
+| `karafDataVolume.size` | PVC storage request | `5Gi` |
+| `karafDataVolume.accessMode` | PVC access mode | `ReadWriteOnce` |
 | `dataVolume.enabled` | Enable PVC for OpenNMS data (RRD files, alarms, events) | `false` |
 | `dataVolume.name` | PVC name | `opennms-data-volume` |
 | `dataVolume.mountPath` | Mount path inside the container | `/opennms-data` |

@@ -482,6 +482,20 @@ resources: {}
   #   cpu: 100m
   #   memory: 128Mi
 
+# Karaf runtime settings
+karaf:
+  # Wipe the entire Karaf work/cache directory on startup (equivalent to running the karaf clean command).
+  # Set to false if you want to preserve the Karaf cache across pod restarts.
+  cleanAll: false
+  # Wipe only the Karaf OSGi bundle cache on startup (faster than cleanAll).
+  # Set to false if you want to preserve the bundle cache across pod restarts.
+  cleanCache: true
+
+# How long Kubernetes waits after sending SIGTERM before sending SIGKILL.
+# The preStop hook calls /opt/opennms/bin/stop within this window so Karaf can
+# write a clean shutdown state and avoid stale bundle cache errors on next start.
+terminationGracePeriodSeconds: 300
+
 # This is to setup the liveness and readiness probes more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
 startupProbe:
   tcpSocket:
@@ -565,6 +579,19 @@ plugins:
   #   #     writeUrl=http://cortex-distributor/api/v1/push
   #   #     readUrl=http://cortex-query-frontend/prometheus/api/v1
 
+karafDataVolume:
+  # Stores the Karaf runtime data directory (/opt/opennms/data), including the Maven artifact
+  # cache (tmp/), OSGi bundle cache, and Jetty JSP scratch space.
+  # Persisting this directory prevents startup failures after an unclean pod shutdown, where
+  # Karaf would otherwise reference downloaded JAR paths that no longer exist on the ephemeral
+  # filesystem.
+  enabled: true
+  name: opennms-karaf-data-volume
+  mountPath: "/opt/opennms/data"
+  storageClass: ""
+  size: 5Gi
+  accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS
+
 dataVolume:
   # Stores OpenNMS data (e.g., RRD files, alarms, events). Should be persistent for stateful data.
   enabled: false
@@ -585,7 +612,7 @@ etcArchiveVolume:
 
 requisitionVolume:
   # Stores requisition files for provisioning nodes and services. Can be shared across replicas if using ReadWriteMany access mode with NFS or similar.
-  enabled: true
+  enabled: false
   name: opennms-requisition-volume
   mountPath: "/opt/opennms/etc/imports"
   storageClass: ""

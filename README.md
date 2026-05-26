@@ -202,6 +202,7 @@ All chart options are configured through `values.yaml`. The full reference is in
 | `podDisruptionBudget` | minAvailable / maxUnavailable |
 | `autoscaling` | HPA min/max replicas and CPU/memory targets |
 | `resources` | CPU and memory requests/limits |
+| `karaf` | Karaf startup flags: `cleanAll` (wipe work/cache dir) and `cleanCache` (wipe OSGi bundle cache), both default `true` |
 | `startupProbe` | TCP check — 60s initial delay, 60 failure threshold |
 | `livenessProbe` | HTTP GET `/opennms/login.jsp` — 600s initial delay |
 | `readinessProbe` | HTTP GET `/opennms/login.jsp` — 300s initial delay |

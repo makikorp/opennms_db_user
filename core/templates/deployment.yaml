@@ -207,6 +207,10 @@ spec:
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
+            - name: KARAF_CLEAN_ALL
+              value: {{ .Values.karaf.cleanAll | quote }}
+            - name: KARAF_CLEAN_CACHE
+              value: {{ .Values.karaf.cleanCache | quote }}
             - name: POSTGRES_HOST
               valueFrom:
                 configMapKeyRef:
@@ -336,8 +340,8 @@ spec:
           {{- end }}
           args:
             - "-s"
-          {{- if .Values.adminPassword.setOnRestart }}
           lifecycle:
+            {{- if .Values.adminPassword.setOnRestart }}
             postStart:
               exec:
                 command:
@@ -353,7 +357,11 @@ spec:
                       unset ADMIN_PASSWORD
                     ) &
                     disown
-          {{- end }}
+            {{- end }}
+            preStop:
+              exec:
+                command:
+                  - /opt/opennms/bin/stop
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
@@ -382,6 +390,10 @@ spec:
           {{- $mounts = concat $mounts .Values.volumeMounts }}
           {{- end }}
           volumeMounts:
+            {{- if .Values.karafDataVolume.enabled }}
+            - name: {{ .Values.karafDataVolume.name }}
+              mountPath: {{ .Values.karafDataVolume.mountPath }}
+            {{- end }}
             {{- if .Values.dataVolume.enabled }}
             - name: {{ .Values.dataVolume.name }}
               mountPath: {{ .Values.dataVolume.mountPath }}
@@ -431,6 +443,11 @@ spec:
       {{- $vols = concat $vols .Values.volumes }}
       {{- end }}
       volumes:
+        {{- if .Values.karafDataVolume.enabled }}
+        - name: {{ .Values.karafDataVolume.name }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.karafDataVolume.name }}
+        {{- end }}
         {{- if .Values.dataVolume.enabled }}
         - name: {{ .Values.dataVolume.name }}
           persistentVolumeClaim:
@@ -499,6 +516,7 @@ spec:
       {{- if $vols }}
         {{- toYaml $vols | nindent 8 }}
       {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

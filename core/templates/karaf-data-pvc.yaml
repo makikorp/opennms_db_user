@@ -1,0 +1,17 @@
+{{- if .Values.karafDataVolume.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.karafDataVolume.name }}
+  labels:
+    {{- include "core.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.karafDataVolume.accessMode }}
+  {{- if .Values.karafDataVolume.storageClass }}
+  storageClassName: {{ .Values.karafDataVolume.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.karafDataVolume.size }}
+{{- end }}
