@@ -127,6 +127,7 @@ helm install opennms-core ./core \
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `replicaCount` | Number of Core replicas | `1` |
+| `deploymentStrategy.type` | Kubernetes deployment strategy (`Recreate` or `RollingUpdate`). Defaults to `Recreate` because `ReadWriteOnce` PVCs cannot be mounted by two pods simultaneously — a `RollingUpdate` would leave the new pod stuck waiting for the old pod to release the volume. Switch to `RollingUpdate` only when all enabled volumes use `ReadWriteMany` access mode. | `Recreate` |
 | `image.repository` | OpenNMS image repository | `opennms/horizon` |
 | `image.tag` | Image version (empty = use appVersion) | `""` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
@@ -190,9 +191,13 @@ helm install opennms-core ./core \
 
 ### Storage / Volumes
 
+> **ReadWriteOnce and deployment strategy**: volumes with `accessMode: ReadWriteOnce` can only be mounted by one pod at a time. The default `deploymentStrategy.type: Recreate` ensures the old pod (and its PVC lock) is fully gone before the new pod starts. If you switch all volumes to `ReadWriteMany` (e.g. NFS), you can safely set `deploymentStrategy.type: RollingUpdate` for zero-downtime upgrades.
+
+> **`karafDataVolume` + `karaf.cleanAll`**: when both are enabled, an init container wipes the contents of `/opt/opennms/data` before OpenNMS starts (instead of letting OpenNMS delete the directory, which fails because it is a mount point). `KARAF_CLEAN_ALL` is automatically set to `false` in the main container in this case.
+
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `karafDataVolume.enabled` | Enable PVC for Karaf runtime data (`/opt/opennms/data`). Prevents startup failures after unclean pod shutdown caused by missing Karaf Maven cache or Jetty JSP scratch files | `false` |
+| `karafDataVolume.enabled` | Enable PVC for Karaf runtime data (`/opt/opennms/data`). Prevents startup failures after unclean pod shutdown caused by missing Karaf Maven cache or Jetty JSP scratch files. When enabled alongside `karaf.cleanAll: true`, a `karaf-clean-data` init container wipes the directory contents on each startup instead. | `false` |
 | `karafDataVolume.name` | PVC name | `opennms-karaf-data-volume` |
 | `karafDataVolume.mountPath` | Mount path inside the container | `/opt/opennms/data` |
 | `karafDataVolume.storageClass` | Storage class; empty uses cluster default | `""` |

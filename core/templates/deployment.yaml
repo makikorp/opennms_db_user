@@ -8,6 +8,8 @@ spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
+  strategy:
+    {{- toYaml .Values.deploymentStrategy | nindent 4 }}
   selector:
     matchLabels:
       {{- include "core.selectorLabels" . | nindent 6 }}
@@ -36,8 +38,25 @@ spec:
       serviceAccountName: {{ include "core.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      {{- if or .Values.overlayConfigMaps .Values.plugins.enabled }}
+      {{- if or .Values.overlayConfigMaps .Values.plugins.enabled (and .Values.karafDataVolume.enabled .Values.karaf.cleanAll) }}
       initContainers:
+        {{- if and .Values.karafDataVolume.enabled .Values.karaf.cleanAll }}
+        - name: karaf-clean-data
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "Cleaning Karaf data directory contents (karaf.cleanAll=true)..."
+              find {{ .Values.karafDataVolume.mountPath }} -mindepth 1 -delete
+              echo "Done."
+          volumeMounts:
+            - name: {{ .Values.karafDataVolume.name }}
+              mountPath: {{ .Values.karafDataVolume.mountPath }}
+        {{- end }}
         {{- if .Values.overlayConfigMaps }}
         - name: overlay-configmaps
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
@@ -208,7 +227,11 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
             - name: KARAF_CLEAN_ALL
+              {{- if .Values.karafDataVolume.enabled }}
+              value: "false"
+              {{- else }}
               value: {{ .Values.karaf.cleanAll | quote }}
+              {{- end }}
             - name: KARAF_CLEAN_CACHE
               value: {{ .Values.karaf.cleanCache | quote }}
             - name: POSTGRES_HOST

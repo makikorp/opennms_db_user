@@ -433,6 +433,9 @@ postgresql:
     username: opennms
     password: opennms
 
+karafDataVolume:
+  enabled: true
+
 dataVolume:
   enabled: true
 

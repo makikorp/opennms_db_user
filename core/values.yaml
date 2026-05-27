@@ -5,6 +5,12 @@
 # This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
 replicaCount: 1
 
+# Deployment strategy. Defaults to Recreate to avoid ReadWriteOnce PVC conflicts during rolling
+# updates (a new pod cannot mount the same PVC that the old pod still holds). Switch to
+# RollingUpdate only if all volumes use ReadWriteMany access mode.
+deploymentStrategy:
+  type: Recreate
+
 # Container image configuration
 # More information: https://kubernetes.io/docs/concepts/containers/images/
 image:
@@ -486,7 +492,7 @@ resources: {}
 karaf:
   # Wipe the entire Karaf work/cache directory on startup (equivalent to running the karaf clean command).
   # Set to false if you want to preserve the Karaf cache across pod restarts.
-  cleanAll: false
+  cleanAll: true
   # Wipe only the Karaf OSGi bundle cache on startup (faster than cleanAll).
   # Set to false if you want to preserve the bundle cache across pod restarts.
   cleanCache: true

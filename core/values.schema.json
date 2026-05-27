@@ -10,6 +10,19 @@
       "minimum": 0,
       "description": "Number of replicas"
     },
+    "deploymentStrategy": {
+      "type": "object",
+      "description": "Kubernetes Deployment update strategy. Defaults to Recreate because ReadWriteOnce PVCs cannot be mounted by two pods simultaneously — RollingUpdate would leave the new pod stuck waiting for the old pod to release the volume. Use RollingUpdate only when all enabled volumes use ReadWriteMany access mode.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "default": "Recreate",
+          "enum": ["Recreate", "RollingUpdate"],
+          "description": "Deployment strategy type"
+        }
+      },
+      "additionalProperties": true
+    },
     "image": {
       "type": "object",
       "properties": {
@@ -1090,7 +1103,7 @@
         "cleanAll": {
           "type": "boolean",
           "default": false,
-          "description": "Wipe the entire Karaf work/cache directory on startup (KARAF_CLEAN_ALL)"
+          "description": "Wipe the entire Karaf work/cache directory on startup (KARAF_CLEAN_ALL). When karafDataVolume.enabled is true, a karaf-clean-data init container wipes the directory contents instead (deleting the mount point itself would fail); KARAF_CLEAN_ALL is set to false in the main container automatically."
         },
         "cleanCache": {
           "type": "boolean",
