@@ -134,6 +134,7 @@ helm install opennms-core ./core \
 | `service.type` | Kubernetes service type | `ClusterIP` |
 | `service.port` | Service port | `8980` |
 | `startupProbe` | Probe used to keep Core out of service endpoints until the port is accepting connections | TCP on `http` port |
+| `extraEnv` | Additional environment variables injected into the core container. Accepts the full Kubernetes `env` entry spec — plain `value`, `secretKeyRef`, `configMapKeyRef`, `fieldRef`, etc. | `[]` |
 
 ### Kafka Integration
 

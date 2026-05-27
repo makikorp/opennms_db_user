@@ -529,6 +529,66 @@ T "multitenant-network-isolation" \
   "--set multiTenancy.enabled=true --set multiTenancy.networkIsolation=true --set networkPolicy.enabled=true" \
   "networkpolicy.yaml" "" "NetworkPolicy" ""
 
+# ── Karaf / Startup ───────────────────────────────────────────────────────────
+section "Karaf / Startup"
+
+# KARAF_CLEAN_ALL and KARAF_CLEAN_CACHE env vars are always present in the main container
+T "karaf-env-always-rendered" "" \
+  "" "" "" "" \
+  "KARAF_CLEAN_ALL KARAF_CLEAN_CACHE" "karaf-clean-data"
+
+# cleanAll=true without karafDataVolume: env passes through as-is, no init container
+T "karaf-cleanAll-no-volume" \
+  "--set karaf.cleanAll=true --set karafDataVolume.enabled=false" \
+  "" "" "" "" \
+  "KARAF_CLEAN_ALL" "karaf-clean-data"
+
+# cleanAll=true with karafDataVolume: init container injected to wipe contents, PVC mounted
+T "karaf-cleanAll-with-karafDataVolume" \
+  "--set karaf.cleanAll=true --set karafDataVolume.enabled=true" \
+  "" "" "" "" \
+  "karaf-clean-data opennms-karaf-data-volume" ""
+
+# karafDataVolume enabled, cleanAll=false: PVC mounted but no init container
+T "karafDataVolume-no-cleanAll" \
+  "--set karafDataVolume.enabled=true --set karaf.cleanAll=false" \
+  "" "" "" "" \
+  "opennms-karaf-data-volume" "karaf-clean-data"
+
+# ── Deployment Strategy ────────────────────────────────────────────────────────
+section "Deployment Strategy"
+
+# Default is Recreate (safe for ReadWriteOnce PVCs)
+T "strategy-default-recreate" "" \
+  "" "" "" "" \
+  "Recreate" "RollingUpdate"
+
+# Override to RollingUpdate (for ReadWriteMany setups)
+T "strategy-rolling-update" \
+  "--set deploymentStrategy.type=RollingUpdate" \
+  "" "" "" "" \
+  "RollingUpdate" "Recreate"
+
+# ── Extra Environment Variables ────────────────────────────────────────────────
+section "Extra Environment Variables"
+
+# No extra env vars by default
+T "extraenv-empty" "" \
+  "" "" "" "" \
+  "" "MY_EXTRA_VAR"
+
+# Plain value is injected into the main container
+T "extraenv-plain-value" \
+  "--set extraEnv[0].name=MY_EXTRA_VAR --set extraEnv[0].value=hello" \
+  "" "" "" "" \
+  "MY_EXTRA_VAR" ""
+
+# secretKeyRef variant is injected correctly
+T "extraenv-secret-ref" \
+  "--set extraEnv[0].name=MY_SECRET_VAR --set extraEnv[0].valueFrom.secretKeyRef.name=my-secret --set extraEnv[0].valueFrom.secretKeyRef.key=my-key" \
+  "" "" "" "" \
+  "MY_SECRET_VAR my-secret" ""
+
 # ── Schema Validation (negative tests) ───────────────────────────────────────
 section "Schema Validation (expect rejection)"
 
@@ -537,6 +597,9 @@ Tneg "schema-invalid-pullpolicy" \
 
 Tneg "schema-negative-replicas" \
   "--set replicaCount=-1"
+
+Tneg "schema-invalid-strategy" \
+  "--set deploymentStrategy.type=Invalid"
 
 # ── Kitchen Sink ──────────────────────────────────────────────────────────────
 section "Kitchen Sink"

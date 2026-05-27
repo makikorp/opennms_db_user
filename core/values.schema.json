@@ -1841,6 +1841,13 @@
       },
       "description": "Volume mounts list"
     },
+    "extraEnv": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Additional environment variables injected into the core container. Supports the full Kubernetes env entry spec (plain value, secretKeyRef, configMapKeyRef, fieldRef, resourceFieldRef)."
+    },
     "nodeSelector": {
       "type": "object",
       "additionalProperties": true,

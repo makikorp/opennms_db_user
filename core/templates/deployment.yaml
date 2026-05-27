@@ -361,6 +361,9 @@ spec:
                   key: GRAFANA_DASHBOARD_FOLDER
             {{- end }}
           {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           args:
             - "-s"
           lifecycle:

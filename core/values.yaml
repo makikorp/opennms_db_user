@@ -666,6 +666,17 @@ volumeMounts: []
 #   mountPath: "/etc/foo"
 #   readOnly: true
 
+# Additional environment variables injected into the core container.
+# Supports the full Kubernetes env entry spec (plain value, secretKeyRef, configMapKeyRef, etc.).
+extraEnv: []
+# - name: MY_VAR
+#   value: "my-value"
+# - name: MY_SECRET
+#   valueFrom:
+#     secretKeyRef:
+#       name: my-secret
+#       key: my-key
+
 nodeSelector: {}
 
 tolerations: []
