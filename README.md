@@ -67,7 +67,7 @@ The main chart. Deploys the OpenNMS Core (Horizon) application along with all re
 
 | Resource | Condition |
 |----------|-----------|
-| Deployment | Always |
+| StatefulSet | Always |
 | Service | Always |
 | ServiceAccount | `serviceAccount.create=true` (default) |
 | ConfigMap (postgresql) | Always |
@@ -185,7 +185,7 @@ All chart options are configured through `values.yaml`. The full reference is in
 | Section | Description |
 |---------|-------------|
 | `image` | Repository, tag, pull policy, pull secrets |
-| `replicaCount` | Number of Core pods (overridden by HPA when enabled) |
+| `updateStrategy.type` | StatefulSet update strategy (`RollingUpdate` or `OnDelete`) |
 | `adminPassword.value` | OpenNMS admin user password (auto-generated if empty) |
 | `adminPassword.setOnRestart` | Re-apply password on every pod restart via postStart hook |
 | `multiTenancy` | Enable multi-tenant mode, RBAC scope, network isolation |
@@ -200,7 +200,6 @@ All chart options are configured through `values.yaml`. The full reference is in
 | `route` | OpenShift Route — host, path, TLS termination |
 | `networkPolicy` | Ingress/egress rules |
 | `podDisruptionBudget` | minAvailable / maxUnavailable |
-| `autoscaling` | HPA min/max replicas and CPU/memory targets |
 | `resources` | CPU and memory requests/limits |
 | `karaf` | Karaf startup flags: `cleanAll` (wipe work/cache dir) and `cleanCache` (wipe OSGi bundle cache), both default `true` |
 | `startupProbe` | TCP check — 60s initial delay, 60 failure threshold |

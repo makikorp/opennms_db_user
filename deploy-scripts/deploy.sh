@@ -415,8 +415,6 @@ echo -e "${BLUE}Step ${STEP_NUM}: Deploying OpenNMS Core...${NC}"
 TEMP_VALUES_FILE="/tmp/${RELEASE_NAME}-core-values.yaml"
 
 cat > "${TEMP_VALUES_FILE}" <<EOF
-replicaCount: 1
-
 image:
   repository: opennms/horizon
   tag: "${IMAGE_TAG}"

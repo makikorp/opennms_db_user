@@ -224,7 +224,7 @@ else
 fi
 
 # Always-rendered templates (baseline)
-ALWAYS="deployment.yaml service.yaml serviceaccount.yaml admin-secret.yaml postgresql-configmap.yaml"
+ALWAYS="statefulset.yaml headless-service.yaml service.yaml serviceaccount.yaml admin-secret.yaml postgresql-configmap.yaml"
 # Optional-feature templates (never rendered by default)
 OPTIONALS="kafka-configmap.yaml kafka-secret.yaml grafana-configmap.yaml grafana-secret.yaml \
            hpa.yaml httproute.yaml route.yaml networkpolicy.yaml \
@@ -247,7 +247,7 @@ section "Baseline"
 T "baseline-all-defaults" "" \
   "$ALWAYS postgresql-secret.yaml" \
   "$OPTIONALS" \
-  "Deployment Service ServiceAccount" ""
+  "StatefulSet Service ServiceAccount" ""
 
 # ── ServiceAccount ────────────────────────────────────────────────────────────
 section "ServiceAccount"
@@ -555,19 +555,19 @@ T "karafDataVolume-no-cleanAll" \
   "" "" "" "" \
   "opennms-karaf-data-volume" "karaf-clean-data"
 
-# ── Deployment Strategy ────────────────────────────────────────────────────────
-section "Deployment Strategy"
+# ── Update Strategy ────────────────────────────────────────────────────────────
+section "Update Strategy"
 
-# Default is Recreate (safe for ReadWriteOnce PVCs)
-T "strategy-default-recreate" "" \
+# Default is RollingUpdate
+T "strategy-default-rollingupdate" "" \
   "" "" "" "" \
-  "Recreate" "RollingUpdate"
+  "RollingUpdate" "OnDelete"
 
-# Override to RollingUpdate (for ReadWriteMany setups)
-T "strategy-rolling-update" \
-  "--set deploymentStrategy.type=RollingUpdate" \
+# Override to OnDelete (for manual pod replacement control)
+T "strategy-on-delete" \
+  "--set updateStrategy.type=OnDelete" \
   "" "" "" "" \
-  "RollingUpdate" "Recreate"
+  "OnDelete" "RollingUpdate"
 
 # ── Extra Environment Variables ────────────────────────────────────────────────
 section "Extra Environment Variables"
@@ -595,11 +595,8 @@ section "Schema Validation (expect rejection)"
 Tneg "schema-invalid-pullpolicy" \
   "--set image.pullPolicy=Invalid"
 
-Tneg "schema-negative-replicas" \
-  "--set replicaCount=-1"
-
 Tneg "schema-invalid-strategy" \
-  "--set deploymentStrategy.type=Invalid"
+  "--set updateStrategy.type=Invalid"
 
 # ── Kitchen Sink ──────────────────────────────────────────────────────────────
 section "Kitchen Sink"
@@ -608,14 +605,14 @@ section "Kitchen Sink"
 KS_STANDARD="--set kafka.enabled=true --set kafka.bootstrapServers=kafka:9092"
 KS_STANDARD+=" --set grafana.enabled=true --set grafana.url=http://grafana:3000"
 KS_STANDARD+=" --set rbac.create=true"
-KS_STANDARD+=" --set autoscaling.enabled=true"
+
 KS_STANDARD+=" --set networkPolicy.enabled=true"
 KS_STANDARD+=" --set podDisruptionBudget.enabled=true"
 KS_STANDARD+=" --set gateway.enabled=true --set gateway.name=my-gw"
 
 T "kitchen-sink-standard" "$KS_STANDARD" \
-  "kafka-configmap.yaml grafana-configmap.yaml httproute.yaml networkpolicy.yaml poddisruptionbudget.yaml hpa.yaml clusterrole.yaml" \
-  "" "" ""
+  "kafka-configmap.yaml grafana-configmap.yaml httproute.yaml networkpolicy.yaml poddisruptionbudget.yaml clusterrole.yaml" \
+  "hpa.yaml" "" ""
 
 # Multi-tenant namespace-scope with Route instead of Gateway
 KS_MULTITENANT="--set kafka.enabled=true --set kafka.bootstrapServers=kafka:9092"

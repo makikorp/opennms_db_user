@@ -4,21 +4,15 @@
   "title": "core Values Schema",
   "description": "Schema for validating core values for OpenShift deployment",
   "properties": {
-    "replicaCount": {
-      "type": "integer",
-      "default": 1,
-      "minimum": 0,
-      "description": "Number of replicas"
-    },
-    "deploymentStrategy": {
+    "updateStrategy": {
       "type": "object",
-      "description": "Kubernetes Deployment update strategy. Defaults to Recreate because ReadWriteOnce PVCs cannot be mounted by two pods simultaneously — RollingUpdate would leave the new pod stuck waiting for the old pod to release the volume. Use RollingUpdate only when all enabled volumes use ReadWriteMany access mode.",
+      "description": "StatefulSet update strategy. RollingUpdate (default) terminates the existing pod before starting the replacement, which is correct for single-instance deployments with ReadWriteOnce PVCs. Use OnDelete to control pod replacement manually.",
       "properties": {
         "type": {
           "type": "string",
-          "default": "Recreate",
-          "enum": ["Recreate", "RollingUpdate"],
-          "description": "Deployment strategy type"
+          "default": "RollingUpdate",
+          "enum": ["RollingUpdate", "OnDelete"],
+          "description": "StatefulSet update strategy type"
         }
       },
       "additionalProperties": true
@@ -1867,7 +1861,6 @@
     }
   },
   "required": [
-    "replicaCount",
     "image",
     "multiTenancy",
     "postgresql",

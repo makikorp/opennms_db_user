@@ -77,14 +77,6 @@ resources:
     cpu: 2000m
     memory: 4Gi
 
-# High availability
-replicaCount: 2
-autoscaling:
-  enabled: true
-  minReplicas: 2
-  maxReplicas: 5
-  targetCPUUtilizationPercentage: 70
-
 # Gateway API routing
 gateway:
   enabled: true
@@ -126,8 +118,7 @@ helm install opennms-core ./core \
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `replicaCount` | Number of Core replicas | `1` |
-| `deploymentStrategy.type` | Kubernetes deployment strategy (`Recreate` or `RollingUpdate`). Defaults to `Recreate` because `ReadWriteOnce` PVCs cannot be mounted by two pods simultaneously — a `RollingUpdate` would leave the new pod stuck waiting for the old pod to release the volume. Switch to `RollingUpdate` only when all enabled volumes use `ReadWriteMany` access mode. | `Recreate` |
+| `updateStrategy.type` | StatefulSet update strategy (`RollingUpdate` or `OnDelete`). `RollingUpdate` (default) terminates the existing pod before starting the replacement, which is safe for `ReadWriteOnce` PVCs. Use `OnDelete` to control pod replacement manually. | `RollingUpdate` |
 | `image.repository` | OpenNMS image repository | `opennms/horizon` |
 | `image.tag` | Image version (empty = use appVersion) | `""` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
@@ -179,20 +170,16 @@ helm install opennms-core ./core \
 | `route.wildcardPolicy` | Wildcard policy (`None` or `Subdomain`) | `None` |
 | `networkPolicy.enabled` | Enable network policies | `false` |
 
-### High Availability & Scaling
+### Pod Disruption Budget
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `autoscaling.enabled` | Enable HPA | `false` |
-| `autoscaling.minReplicas` | Minimum replicas | `1` |
-| `autoscaling.maxReplicas` | Maximum replicas | `100` |
-| `autoscaling.targetCPUUtilizationPercentage` | CPU threshold | `80` |
 | `podDisruptionBudget.enabled` | Enable PDB | `false` |
 | `podDisruptionBudget.minAvailable` | Minimum available pods | `1` |
 
 ### Storage / Volumes
 
-> **ReadWriteOnce and deployment strategy**: volumes with `accessMode: ReadWriteOnce` can only be mounted by one pod at a time. The default `deploymentStrategy.type: Recreate` ensures the old pod (and its PVC lock) is fully gone before the new pod starts. If you switch all volumes to `ReadWriteMany` (e.g. NFS), you can safely set `deploymentStrategy.type: RollingUpdate` for zero-downtime upgrades.
+> **ReadWriteOnce and update strategy**: volumes with `accessMode: ReadWriteOnce` can only be mounted by one pod at a time. The StatefulSet's `RollingUpdate` strategy terminates the existing pod before starting the replacement, so the PVC is always released before the new pod attempts to mount it. This is safe by default. Use `updateStrategy.type: OnDelete` if you need manual control over when the replacement pod starts.
 
 > **`karafDataVolume` + `karaf.cleanAll`**: when both are enabled, an init container wipes the contents of `/opt/opennms/data` before OpenNMS starts (instead of letting OpenNMS delete the directory, which fails because it is a mount point). `KARAF_CLEAN_ALL` is automatically set to `false` in the main container in this case.
 
@@ -307,20 +294,14 @@ kafka:
   bootstrapServers: "kafka:9092"
 ```
 
-### High Availability Setup
+### Production Resource Setup
+
+Core runs as a single-instance StatefulSet. Use a PodDisruptionBudget to prevent voluntary disruptions (node drains, rolling cluster upgrades) from taking the pod down without warning.
 
 ```yaml
-replicaCount: 3
-
-autoscaling:
-  enabled: true
-  minReplicas: 3
-  maxReplicas: 10
-  targetCPUUtilizationPercentage: 70
-
 podDisruptionBudget:
   enabled: true
-  minAvailable: 2
+  minAvailable: 1
 
 resources:
   requests:
@@ -705,7 +686,7 @@ kubectl get hpa -n opennms
 kubectl describe hpa -n opennms opennms-core
 
 # Manually scale
-kubectl scale deployment -n opennms opennms-core --replicas=3
+kubectl scale statefulset -n opennms opennms-core --replicas=1
 ```
 
 ## Additional Resources

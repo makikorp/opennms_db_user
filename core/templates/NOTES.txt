@@ -15,7 +15,7 @@ OpenNMS Core has been successfully deployed! 🎉
   Namespace:      {{ .Release.Namespace }}
   Chart Version:  {{ .Chart.Version }}
   App Version:    {{ .Chart.AppVersion }}
-  Replicas:       {{ .Values.replicaCount }}
+  Replicas:       1 (single-instance StatefulSet)
 
 ═══════════════════════════════════════════════════════════════════════════
 
@@ -206,14 +206,14 @@ OpenNMS Core has been successfully deployed! 🎉
   View Logs:
     kubectl logs --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "core.name" . }}" -f
 
-  Describe Deployment:
-    kubectl describe deployment --namespace {{ .Release.Namespace }} {{ include "core.fullname" . }}
+  Describe StatefulSet:
+    kubectl describe statefulset --namespace {{ .Release.Namespace }} {{ include "core.fullname" . }}
 
   Check Events:
     kubectl get events --namespace {{ .Release.Namespace }} --sort-by='.lastTimestamp'
 
   Execute Shell:
-    kubectl exec -it --namespace {{ .Release.Namespace }} deployment/{{ include "core.fullname" . }} -- /bin/bash
+    kubectl exec -it --namespace {{ .Release.Namespace }} {{ include "core.fullname" . }}-0 -- /bin/bash
 
 ═══════════════════════════════════════════════════════════════════════════
 
@@ -274,12 +274,12 @@ OpenNMS Core has been successfully deployed! 🎉
 
   {{- if .Values.postgresql.enabled }}
   Database connection issues:
-    kubectl logs --namespace {{ .Release.Namespace }} deployment/{{ include "core.fullname" . }} | grep -i postgres
+    kubectl logs --namespace {{ .Release.Namespace }} statefulset/{{ include "core.fullname" . }} | grep -i postgres
   {{- end }}
 
   {{- if .Values.kafka.enabled }}
   Kafka connection issues:
-    kubectl logs --namespace {{ .Release.Namespace }} deployment/{{ include "core.fullname" . }} | grep -i kafka
+    kubectl logs --namespace {{ .Release.Namespace }} statefulset/{{ include "core.fullname" . }} | grep -i kafka
   {{- end }}
 
   Check resource usage:

@@ -2,14 +2,14 @@
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
 
-# This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
-replicaCount: 1
-
-# Deployment strategy. Defaults to Recreate to avoid ReadWriteOnce PVC conflicts during rolling
-# updates (a new pod cannot mount the same PVC that the old pod still holds). Switch to
-# RollingUpdate only if all volumes use ReadWriteMany access mode.
-deploymentStrategy:
-  type: Recreate
+# Update strategy for the StatefulSet.
+# Unlike a Deployment's RollingUpdate (which starts a new pod BEFORE killing the old one),
+# a StatefulSet's RollingUpdate terminates the existing pod FIRST, then starts the replacement.
+# This means it already behaves like a Deployment's Recreate strategy and is safe for
+# ReadWriteOnce PVCs — the old pod fully releases the volume before the new pod mounts it.
+# Use OnDelete to control pod replacement manually (e.g. to defer restarts after helm upgrade).
+updateStrategy:
+  type: RollingUpdate
 
 # Container image configuration
 # More information: https://kubernetes.io/docs/concepts/containers/images/
@@ -492,7 +492,7 @@ resources: {}
 karaf:
   # Wipe the entire Karaf work/cache directory on startup (equivalent to running the karaf clean command).
   # Set to false if you want to preserve the Karaf cache across pod restarts.
-  cleanAll: true
+  cleanAll: false
   # Wipe only the Karaf OSGi bundle cache on startup (faster than cleanAll).
   # Set to false if you want to preserve the bundle cache across pod restarts.
   cleanCache: true
@@ -529,7 +529,8 @@ readinessProbe:
   timeoutSeconds: 5
   failureThreshold: 5
 
-# This section is for setting up autoscaling more information can be found here: https://kubernetes.io/docs/concepts/workloads/autoscaling/
+# HPA is disabled by default. Core runs as a single-instance StatefulSet; enable only if you
+# have a specific use case and understand the implications of scaling a stateful workload.
 autoscaling:
   enabled: false
   minReplicas: 1
@@ -653,14 +654,14 @@ overlayVolume:
   size: 1Gi
   accessMode: ReadWriteOnce # ReadWriteMany if using shared storage like NFS or similar
 
-# Additional volumes on the output Deployment definition.
+# Additional volumes on the output StatefulSet definition.
 volumes: []
 # - name: foo
 #   secret:
 #     secretName: mysecret
 #     optional: false
 
-# Additional volumeMounts on the output Deployment definition.
+# Additional volumeMounts on the output StatefulSet definition.
 volumeMounts: []
 # - name: foo
 #   mountPath: "/etc/foo"

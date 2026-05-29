@@ -90,9 +90,9 @@ From the **repository root**:
 | PodDisruptionBudget | 3 | Disabled, minAvailable, maxUnavailable |
 | OpenShift SCC | 2 | Disabled, create |
 | MultiTenancy | 4 | Disabled, cluster RBAC, namespace RBAC, network isolation |
-| Schema validation | 2 | Invalid `pullPolicy` enum, negative `replicaCount` (expect rejection) |
+| Schema validation | 1 | Invalid `pullPolicy` enum (expect rejection) |
 | Kitchen sink | 2 | All standard features combined; all features with multi-tenancy |
-| **Total** | **63** | |
+| **Total** | **62** | |
 
 ## Adding Tests for New Charts
 
