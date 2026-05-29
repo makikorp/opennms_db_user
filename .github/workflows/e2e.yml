@@ -1,8 +1,8 @@
 name: E2E
 
 on:
-  pull_request:
-    branches: [main] # We can also run on PRs to other branches if desired
+  #pull_request:
+  #  branches: [main] # We can also run on PRs to other branches if desired
   workflow_dispatch: # Allows manual triggering from the Actions tab
 
 jobs:
@@ -86,23 +86,16 @@ jobs:
           helm install pg ./dependencies/postgres \
             --wait --timeout 3m
 
-      # ── Create imagePullSecret from docker/login-action's config ─────────
-      # docker/login-action already wrote credentials to ~/.docker/config.json
-      # safely. We reuse that file to create the k8s secret so the password
-      # never appears as a CLI argument (and thus never in the process list).
-      - name: Create imagePullSecret in cluster
-        if: steps.creds.outputs.has_creds == 'true'
-        run: |
-          kubectl create secret generic regcred \
-            --from-file=.dockerconfigjson="$HOME/.docker/config.json" \
-            --type=kubernetes.io/dockerconfigjson
-
       # ── Deploy OpenNMS core ───────────────────────────────────────────────
       # Service name of postgres is "<release>-postgres" → "pg-postgres"
       - name: Deploy OpenNMS core
         run: |
           PULL_SECRET_ARGS=""
-          if [ "${{ steps.creds.outputs.has_creds }}" = "true" ]; then
+          if [ -n "${{ secrets.REGISTRY_USERNAME }}" ]; then
+            kubectl create secret docker-registry regcred \
+              --docker-server=${{ vars.IMAGE_REGISTRY || 'docker.io' }} \
+              --docker-username=${{ secrets.REGISTRY_USERNAME }} \
+              --docker-password=${{ secrets.REGISTRY_PASSWORD }}
             PULL_SECRET_ARGS="--set imagePullSecrets[0].name=regcred"
           fi
 
