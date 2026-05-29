@@ -30,9 +30,22 @@ jobs:
 
       # ── Optional: login for private registries ─────────────────────────────
       # Set REGISTRY_USERNAME + REGISTRY_PASSWORD as repo secrets to enable.
-      # For Docker Hub public images this step is skipped automatically.
+      # For Docker Hub public images these steps are skipped automatically.
+      # secrets context is not allowed in `if:` expressions, so we resolve it
+      # to a step output first and check that instead.
+      - name: Check registry credentials
+        id: creds
+        env:
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+        run: |
+          if [ -n "$REGISTRY_USERNAME" ]; then
+            echo "has_creds=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_creds=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Login to registry
-        if: ${{ secrets.REGISTRY_USERNAME != '' }}
+        if: steps.creds.outputs.has_creds == 'true'
         uses: docker/login-action@v3
         with:
           registry: ${{ vars.IMAGE_REGISTRY || 'docker.io' }}
@@ -73,16 +86,23 @@ jobs:
           helm install pg ./dependencies/postgres \
             --wait --timeout 3m
 
+      # ── Create imagePullSecret from docker/login-action's config ─────────
+      # docker/login-action already wrote credentials to ~/.docker/config.json
+      # safely. We reuse that file to create the k8s secret so the password
+      # never appears as a CLI argument (and thus never in the process list).
+      - name: Create imagePullSecret in cluster
+        if: steps.creds.outputs.has_creds == 'true'
+        run: |
+          kubectl create secret generic regcred \
+            --from-file=.dockerconfigjson="$HOME/.docker/config.json" \
+            --type=kubernetes.io/dockerconfigjson
+
       # ── Deploy OpenNMS core ───────────────────────────────────────────────
       # Service name of postgres is "<release>-postgres" → "pg-postgres"
       - name: Deploy OpenNMS core
         run: |
           PULL_SECRET_ARGS=""
-          if [ -n "${{ secrets.REGISTRY_USERNAME }}" ]; then
-            kubectl create secret docker-registry regcred \
-              --docker-server=${{ vars.IMAGE_REGISTRY || 'docker.io' }} \
-              --docker-username=${{ secrets.REGISTRY_USERNAME }} \
-              --docker-password=${{ secrets.REGISTRY_PASSWORD }}
+          if [ "${{ steps.creds.outputs.has_creds }}" = "true" ]; then
             PULL_SECRET_ARGS="--set imagePullSecrets[0].name=regcred"
           fi
 
