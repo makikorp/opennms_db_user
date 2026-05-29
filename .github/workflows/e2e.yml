@@ -1,0 +1,125 @@
+name: E2E
+
+on:
+  pull_request:
+    branches: [main] # We can also run on PRs to other branches if desired
+  workflow_dispatch: # Allows manual triggering from the Actions tab
+
+jobs:
+  e2e-core:
+    name: E2E / Core
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # ── Resolve image ref from the chart ──────────────────────────────────
+      # tag: "" in values.yaml means "use appVersion from Chart.yaml"
+      - name: Resolve image ref
+        id: image
+        run: |
+          REPO=$(yq '.image.repository' core/values.yaml)
+          TAG=$(yq '.image.tag' core/values.yaml)
+          if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then
+            TAG=$(yq '.appVersion' core/Chart.yaml)
+          fi
+          echo "repo=$REPO" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG"   >> "$GITHUB_OUTPUT"
+          echo "ref=$REPO:$TAG" >> "$GITHUB_OUTPUT"
+
+      # ── Optional: login for private registries ─────────────────────────────
+      # Set REGISTRY_USERNAME + REGISTRY_PASSWORD as repo secrets to enable.
+      # For Docker Hub public images this step is skipped automatically.
+      - name: Login to registry
+        if: ${{ secrets.REGISTRY_USERNAME != '' }}
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ vars.IMAGE_REGISTRY || 'docker.io' }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
+
+      # ── Cache the OpenNMS image as a tarball ──────────────────────────────
+      # Key includes the full image ref so the cache is busted on tag or repo change.
+      - name: Cache OpenNMS image
+        id: cache-img
+        uses: actions/cache@v4
+        with:
+          path: /tmp/opennms-horizon.tar
+          key: opennms-img-${{ steps.image.outputs.ref }}
+
+      - name: Pull OpenNMS image
+        if: steps.cache-img.outputs.cache-hit != 'true'
+        run: docker pull ${{ steps.image.outputs.ref }}
+
+      - name: Save OpenNMS image to cache
+        if: steps.cache-img.outputs.cache-hit != 'true'
+        run: docker save ${{ steps.image.outputs.ref }} -o /tmp/opennms-horizon.tar
+
+      # ── Spin up Kind cluster ───────────────────────────────────────────────
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: opennms-e2e
+
+      - uses: azure/setup-helm@v5
+
+      # ── Load cached image into Kind (avoids re-pulling inside the cluster) ─
+      - name: Load OpenNMS image into Kind
+        run: kind load image-archive /tmp/opennms-horizon.tar --name opennms-e2e
+
+      # ── Deploy Postgres (from our dependencies chart) ─────────────────────
+      - name: Deploy Postgres
+        run: |
+          helm install pg ./dependencies/postgres \
+            --wait --timeout 3m
+
+      # ── Deploy OpenNMS core ───────────────────────────────────────────────
+      # Service name of postgres is "<release>-postgres" → "pg-postgres"
+      - name: Deploy OpenNMS core
+        run: |
+          PULL_SECRET_ARGS=""
+          if [ -n "${{ secrets.REGISTRY_USERNAME }}" ]; then
+            kubectl create secret docker-registry regcred \
+              --docker-server=${{ vars.IMAGE_REGISTRY || 'docker.io' }} \
+              --docker-username=${{ secrets.REGISTRY_USERNAME }} \
+              --docker-password=${{ secrets.REGISTRY_PASSWORD }}
+            PULL_SECRET_ARGS="--set imagePullSecrets[0].name=regcred"
+          fi
+
+          helm install opennms ./core \
+            --set postgresql.external.host=pg-postgres \
+            --set postgresql.auth.password=opennms \
+            --set image.tag=${{ steps.image.outputs.tag }} \
+            $PULL_SECRET_ARGS \
+            --wait --timeout 10m
+
+      # ── Smoke tests ───────────────────────────────────────────────────────
+      - name: Port-forward OpenNMS
+        run: |
+          kubectl port-forward svc/opennms-core 8980:8980 &
+          # wait until the port is open (max 30s)
+          for i in $(seq 1 30); do
+            nc -z localhost 8980 && break
+            sleep 1
+          done
+
+      - name: Smoke test — login page accessible
+        run: |
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8980/opennms/login.jsp)
+          echo "HTTP $HTTP_CODE"
+          [ "$HTTP_CODE" = "200" ]
+
+      - name: Smoke test — REST API login
+        run: |
+          curl -sf -u admin:admin \
+            http://localhost:8980/opennms/rest/info \
+            | tee /tmp/info.json \
+            | jq -e '.version'
+
+      # ── Collect logs on failure ───────────────────────────────────────────
+      - name: Dump OpenNMS logs
+        if: failure()
+        run: |
+          kubectl describe pods -l app.kubernetes.io/name=core || true
+          kubectl logs -l app.kubernetes.io/name=core --tail=300 || true
+          kubectl get events --sort-by='.lastTimestamp' || true
