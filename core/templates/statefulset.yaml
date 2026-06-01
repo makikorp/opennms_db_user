@@ -391,6 +391,31 @@ spec:
             - name: http
               containerPort: {{ .Values.service.port }}
               protocol: TCP
+            {{- if .Values.ports.snmpTraps.enabled }}
+            - name: snmp-trap
+              containerPort: {{ .Values.ports.snmpTraps.port }}
+              protocol: UDP
+            {{- end }}
+            {{- if .Values.ports.syslog.enabled }}
+            - name: syslog
+              containerPort: {{ .Values.ports.syslog.port }}
+              protocol: UDP
+            {{- end }}
+            {{- if .Values.ports.karafSsh.enabled }}
+            - name: karaf-ssh
+              containerPort: {{ .Values.ports.karafSsh.port }}
+              protocol: TCP
+            {{- end }}
+            {{- if .Values.ports.jmx.enabled }}
+            - name: jmx
+              containerPort: {{ .Values.ports.jmx.port }}
+              protocol: TCP
+            {{- end }}
+            {{- if .Values.ports.activemq.enabled }}
+            - name: activemq
+              containerPort: {{ .Values.ports.activemq.port }}
+              protocol: TCP
+            {{- end }}
           {{- if .Values.startupProbe }}
           startupProbe:
             {{- toYaml .Values.startupProbe | nindent 12 }}

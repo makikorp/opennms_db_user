@@ -151,6 +151,23 @@ helm install opennms-core ./core \
 | `grafana.dashboards.enabled` | Auto-provision dashboards | `true` |
 | `grafana.dashboards.folder` | Grafana folder name | `OpenNMS` |
 
+### Additional Ports
+
+All ports are disabled by default. Enable any combination independently.
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `ports.snmpTraps.enabled` | Expose SNMP trap receiver — Core processes inbound traps directly without a Minion | `false` |
+| `ports.snmpTraps.port` | UDP port for SNMP traps | `1162` |
+| `ports.syslog.enabled` | Expose syslog receiver | `false` |
+| `ports.syslog.port` | UDP port for syslog | `10514` |
+| `ports.karafSsh.enabled` | Expose Karaf SSH shell (ops/debugging without `kubectl exec`) | `false` |
+| `ports.karafSsh.port` | TCP port for Karaf SSH | `8101` |
+| `ports.jmx.enabled` | Expose JMX (needed for external tools such as a Prometheus JMX exporter sidecar) | `false` |
+| `ports.jmx.port` | TCP port for JMX | `18980` |
+| `ports.activemq.enabled` | Expose embedded ActiveMQ broker (only if something outside the pod needs a direct MQ connection) | `false` |
+| `ports.activemq.port` | TCP port for ActiveMQ | `61616` |
+
 ### Ingress & Networking
 
 | Parameter | Description | Default |
@@ -471,6 +488,27 @@ plugins:
 **Upgrading a plugin**: change the `url` or `artifact` version and run `helm upgrade`. The init container removes the old `.kar` from the PVC and downloads the new one before OpenNMS starts.
 
 **Disabling a plugin temporarily**: set `enabled: false` on the entry. The pod restarts, the init container skips download and omits the plugin from the expected-files list (so the file is cleaned up), and boot/config files are not written.
+
+### SNMP Traps and Syslog
+
+Enable Core to receive SNMP traps and syslog messages directly (no Minion required):
+
+```yaml
+ports:
+  snmpTraps:
+    enabled: true   # listens on UDP 1162
+  syslog:
+    enabled: true   # listens on UDP 10514
+```
+
+Send a test trap from within the cluster:
+
+```bash
+kubectl run trap-test -n opennms -it --rm --restart=Never \
+  --image=alpine -- sh -c "apk add net-snmp && \
+  snmptrap -v 2c -c public <release>-core:1162 0 \
+  1.3.6.1.6.3.1.1.5.1 1.3.6.1.2.1.1.3.0 t 0"
+```
 
 ### Configuration Overlays
 

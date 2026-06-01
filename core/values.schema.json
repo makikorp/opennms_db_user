@@ -914,6 +914,58 @@
       ],
       "description": "Kubernetes Service configuration"
     },
+    "ports": {
+      "type": "object",
+      "description": "Additional ports to expose on the Core service and container. Each port matches the container image default and can be overridden.",
+      "properties": {
+        "snmpTraps": {
+          "type": "object",
+          "description": "SNMP trap receiver — Core processes inbound traps directly without a Minion.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false, "description": "Expose this port" },
+            "port": { "type": "integer", "default": 1162, "minimum": 1, "maximum": 65535, "description": "UDP port" }
+          },
+          "required": ["enabled", "port"]
+        },
+        "syslog": {
+          "type": "object",
+          "description": "Syslog receiver — accepts syslog messages from devices.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false, "description": "Expose this port" },
+            "port": { "type": "integer", "default": 10514, "minimum": 1, "maximum": 65535, "description": "UDP port" }
+          },
+          "required": ["enabled", "port"]
+        },
+        "karafSsh": {
+          "type": "object",
+          "description": "Karaf SSH shell — useful for ops and debugging without kubectl exec.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false, "description": "Expose this port" },
+            "port": { "type": "integer", "default": 8101, "minimum": 1, "maximum": 65535, "description": "TCP port" }
+          },
+          "required": ["enabled", "port"]
+        },
+        "jmx": {
+          "type": "object",
+          "description": "JMX — needed when attaching external monitoring tools such as a Prometheus JMX exporter sidecar.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false, "description": "Expose this port" },
+            "port": { "type": "integer", "default": 18980, "minimum": 1, "maximum": 65535, "description": "TCP port" }
+          },
+          "required": ["enabled", "port"]
+        },
+        "activemq": {
+          "type": "object",
+          "description": "Embedded ActiveMQ broker — only expose if something outside this pod needs a direct MQ connection.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false, "description": "Expose this port" },
+            "port": { "type": "integer", "default": 61616, "minimum": 1, "maximum": 65535, "description": "TCP port" }
+          },
+          "required": ["enabled", "port"]
+        }
+      },
+      "required": ["snmpTraps", "syslog", "karafSsh", "jmx", "activemq"]
+    },
     "route": {
       "type": "object",
       "properties": {
@@ -1870,6 +1922,7 @@
     "scc",
     "rbac",
     "service",
+    "ports",
     "route",
     "gateway",
     "networkPolicy",

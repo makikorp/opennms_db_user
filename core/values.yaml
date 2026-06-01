@@ -388,6 +388,30 @@ service:
   # This sets the ports more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/#field-spec-ports
   port: 8980
 
+# Additional ports to expose on the Core service and container.
+# Each port matches the container image's default and can be overridden.
+ports:
+  # SNMP trap receiver — Core processes traps directly without a Minion.
+  snmpTraps:
+    enabled: false
+    port: 1162
+  # Syslog receiver — accepts syslog messages from devices.
+  syslog:
+    enabled: false
+    port: 10514
+  # Karaf SSH shell — useful for ops/debugging without kubectl exec.
+  karafSsh:
+    enabled: false
+    port: 8101
+  # JMX — needed when attaching external monitoring tools (e.g. a Prometheus JMX exporter sidecar).
+  jmx:
+    enabled: false
+    port: 18980
+  # Embedded ActiveMQ broker — only expose if something outside this pod needs a direct MQ connection.
+  activemq:
+    enabled: false
+    port: 61616
+
 # OpenShift Route configuration (alternative to Ingress for OpenShift)
 # More information: https://docs.openshift.com/container-platform/latest/networking/routes/route-configuration.html
 route:

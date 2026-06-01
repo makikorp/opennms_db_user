@@ -11,5 +11,35 @@ spec:
       targetPort: http
       protocol: TCP
       name: http
+    {{- if .Values.ports.snmpTraps.enabled }}
+    - port: {{ .Values.ports.snmpTraps.port }}
+      targetPort: snmp-trap
+      protocol: UDP
+      name: snmp-trap
+    {{- end }}
+    {{- if .Values.ports.syslog.enabled }}
+    - port: {{ .Values.ports.syslog.port }}
+      targetPort: syslog
+      protocol: UDP
+      name: syslog
+    {{- end }}
+    {{- if .Values.ports.karafSsh.enabled }}
+    - port: {{ .Values.ports.karafSsh.port }}
+      targetPort: karaf-ssh
+      protocol: TCP
+      name: karaf-ssh
+    {{- end }}
+    {{- if .Values.ports.jmx.enabled }}
+    - port: {{ .Values.ports.jmx.port }}
+      targetPort: jmx
+      protocol: TCP
+      name: jmx
+    {{- end }}
+    {{- if .Values.ports.activemq.enabled }}
+    - port: {{ .Values.ports.activemq.port }}
+      targetPort: activemq
+      protocol: TCP
+      name: activemq
+    {{- end }}
   selector:
     {{- include "core.selectorLabels" . | nindent 4 }}
