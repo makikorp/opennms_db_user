@@ -93,10 +93,37 @@ grafanaIni:
   GF_SERVER_ROOT_URL: ""
   GF_LOG_MODE: console
 
-# Additional environment variables
-env: []
-  # - name: GF_FEATURE_TOGGLES_ENABLE
-  #   value: "publicDashboards"
+# Additional environment variables (map of VAR_NAME: value)
+env: {}
+  # GF_FEATURE_TOGGLES_ENABLE: "publicDashboards"
+
+# Datasource provisioning
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: OpenNMS-Entities
+        type: opennms-entity-datasource
+        url: http://opennms-core:8980/opennms
+        isDefault: true
+        basicAuth: true
+        basicAuthUser: admin
+        secureJsonData:
+          basicAuthPassword: admin
+      - name: OpenNMS-Flows
+        type: opennms-flow-datasource
+        url: http://opennms-core:8980/opennms
+        basicAuth: true
+        basicAuthUser: admin
+        secureJsonData:
+          basicAuthPassword: admin
+      - name: OpenNMS-Performance
+        type: opennms-performance-datasource
+        url: http://opennms-core:8980/opennms
+        basicAuth: true
+        basicAuthUser: admin
+        secureJsonData:
+          basicAuthPassword: admin
 
 # Liveliness and readiness probes
 livenessProbe:
