@@ -4,6 +4,24 @@ description: OpenNMS Core — the central monitoring platform providing fault, p
 home: https://www.opennms.com
 icon: https://www.opennms.com/wp-content/uploads/2021/04/OpenNMS_Favicon_36px.png
 
+maintainers:
+  - name: OpenNMS
+    email: helm@opennms.org
+    url: https://www.opennms.com
+
+keywords:
+  - opennms
+  - horizon
+  - network-management
+  - monitoring
+  - nms
+  - snmp
+  - fault-management
+  - performance-management
+
+sources:
+  - https://github.com/OpenNMS/helm-charts
+
 # A chart can be either an 'application' or a 'library' chart.
 #
 # Application charts are a collection of templates that can be packaged into versioned archives

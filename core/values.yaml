@@ -319,7 +319,9 @@ serviceAccount:
   # Specifies whether a service account should be created
   create: true
   # Automatically mount a ServiceAccount's API credentials?
-  automount: true
+  # Disabled by default — OpenNMS does not call the Kubernetes API directly.
+  # Enable only when rbac.create=true and the workload needs k8s service discovery.
+  automount: false
   # Annotations to add to the service account
   annotations: {}
   # The name of the service account to use.
@@ -371,15 +373,20 @@ podAnnotations: {}
 podLabels: {}
 
 podSecurityContext: {}
-  # fsGroup: 2000
+  # fsGroup should match the GID of the opennms group in the container image.
+  # Verify with: docker run --rm opennms/horizon:<tag> id opennms
+  # fsGroup: 10001
 
-securityContext: {}
+securityContext:
+  runAsNonRoot: true
+  # The OpenNMS JRE has file capabilities set on the java binary. Both
+  # allowPrivilegeEscalation: false (no_new_privs) and capabilities.drop: [ALL]
+  # interact with file capabilities in ways that cause EPERM on execve().
+  # Add these only after verifying they work with your specific image version:
+  # allowPrivilegeEscalation: false
   # capabilities:
   #   drop:
-  #   - ALL
-  # readOnlyRootFilesystem: true
-  # runAsNonRoot: true
-  # runAsUser: 1000
+  #     - ALL
 
 # This is for setting up a service more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/
 service:
@@ -464,35 +471,41 @@ gateway:
 # NetworkPolicy configuration for network isolation
 # More information: https://kubernetes.io/docs/concepts/services-networking/network-policies/
 networkPolicy:
-  enabled: false
+  enabled: true
+  # Only Ingress is controlled by default; add Egress to policyTypes to restrict outbound traffic.
   policyTypes:
     - Ingress
-    - Egress
-  # Ingress rules - allow traffic from specific sources
-  ingress: []
-  # Example:
-  # - from:
-  #   - podSelector:
-  #       matchLabels:
-  #         app: allowed-app
-  #   ports:
-  #   - protocol: TCP
-  #     port: 80
-  # Egress rules - allow traffic to specific destinations  
+  # Allow inbound traffic on the HTTP port from any source.
+  # Tighten in production by adding podSelector or namespaceSelector rules.
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8980
+  # Egress rules — only evaluated when Egress is added to policyTypes above.
+  # Example — restrict egress to DNS, PostgreSQL, and Kafka only:
+  # policyTypes:
+  #   - Ingress
+  #   - Egress
+  # egress:
+  #   - ports:
+  #       - protocol: UDP   # DNS
+  #         port: 53
+  #       - protocol: TCP
+  #         port: 53
+  #   - ports:
+  #       - protocol: TCP
+  #         port: 5432      # PostgreSQL
+  #   - ports:
+  #       - protocol: TCP
+  #         port: 9092      # Kafka PLAINTEXT
+  #       - protocol: TCP
+  #         port: 9093      # Kafka SSL
   egress: []
-  # Example:
-  # - to:
-  #   - podSelector:
-  #       matchLabels:
-  #         app: backend
-  #   ports:
-  #   - protocol: TCP
-  #     port: 5432
 
 # PodDisruptionBudget for high availability during disruptions
 # More information: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
 podDisruptionBudget:
-  enabled: false
+  enabled: true
   # Minimum available pods during disruptions (use minAvailable OR maxUnavailable, not both)
   minAvailable: 1
   # Maximum unavailable pods during disruptions
@@ -525,6 +538,26 @@ karaf:
 # The preStop hook calls /opt/opennms/bin/stop within this window so Karaf can
 # write a clean shutdown state and avoid stale bundle cache errors on next start.
 terminationGracePeriodSeconds: 300
+
+# Wait for PostgreSQL to be ready before starting OpenNMS.
+# An init container polls TCP connectivity so the main container never starts
+# against an unreachable database, avoiding crash-loop back-off on cold deploys.
+waitForDB:
+  enabled: true
+  # Lightweight image used for the TCP readiness check (requires nc).
+  image: "busybox"
+  # Maximum seconds to wait before the init container fails the pod.
+  timeoutSeconds: 300
+  # Security context for the init container.
+  # busybox has no non-root USER directive, so runAsUser must be explicit.
+  # 65534 is the 'nobody' user, which busybox supports.
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
 
 # This is to setup the liveness and readiness probes more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
 startupProbe:

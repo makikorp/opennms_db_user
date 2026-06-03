@@ -224,11 +224,11 @@ else
 fi
 
 # Always-rendered templates (baseline)
-ALWAYS="statefulset.yaml headless-service.yaml service.yaml serviceaccount.yaml admin-secret.yaml postgresql-configmap.yaml"
+ALWAYS="statefulset.yaml headless-service.yaml service.yaml serviceaccount.yaml admin-secret.yaml postgresql-configmap.yaml networkpolicy.yaml poddisruptionbudget.yaml"
 # Optional-feature templates (never rendered by default)
 OPTIONALS="kafka-configmap.yaml kafka-secret.yaml grafana-configmap.yaml grafana-secret.yaml \
-           hpa.yaml httproute.yaml route.yaml networkpolicy.yaml \
-           poddisruptionbudget.yaml scc.yaml clusterrole.yaml clusterrolebinding.yaml \
+           hpa.yaml httproute.yaml route.yaml \
+           scc.yaml clusterrole.yaml clusterrolebinding.yaml \
            plugin-configmap.yaml plugin-deploy-pvc.yaml"
 
 cleanup() {
@@ -247,7 +247,8 @@ section "Baseline"
 T "baseline-all-defaults" "" \
   "$ALWAYS postgresql-secret.yaml" \
   "$OPTIONALS" \
-  "StatefulSet Service ServiceAccount" ""
+  "StatefulSet Service ServiceAccount" "" \
+  "wait-for-db NetworkPolicy PodDisruptionBudget"
 
 # ── ServiceAccount ────────────────────────────────────────────────────────────
 section "ServiceAccount"
@@ -479,7 +480,8 @@ T "route-tls-edge" \
 # ── NetworkPolicy ─────────────────────────────────────────────────────────────
 section "NetworkPolicy"
 
-T "netpol-disabled" "" \
+T "netpol-disabled" \
+  "--set networkPolicy.enabled=false" \
   "" "networkpolicy.yaml" "" "NetworkPolicy"
 
 T "netpol-basic" \
@@ -489,7 +491,8 @@ T "netpol-basic" \
 # ── PodDisruptionBudget ───────────────────────────────────────────────────────
 section "PodDisruptionBudget"
 
-T "pdb-disabled" "" \
+T "pdb-disabled" \
+  "--set podDisruptionBudget.enabled=false" \
   "" "poddisruptionbudget.yaml" "" "PodDisruptionBudget"
 
 T "pdb-min-available" \
@@ -554,6 +557,17 @@ T "karafDataVolume-no-cleanAll" \
   "--set karafDataVolume.enabled=true --set karaf.cleanAll=false" \
   "" "" "" "" \
   "opennms-karaf-data-volume" "karaf-clean-data"
+
+# waitForDB init container — enabled by default
+T "waitForDB-enabled-default" "" \
+  "" "" "" "" \
+  "wait-for-db" ""
+
+# waitForDB disabled explicitly
+T "waitForDB-disabled" \
+  "--set waitForDB.enabled=false" \
+  "" "" "" "" \
+  "" "wait-for-db"
 
 # ── Update Strategy ────────────────────────────────────────────────────────────
 section "Update Strategy"

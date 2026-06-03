@@ -69,10 +69,13 @@ The main chart. Deploys the OpenNMS Core (Horizon) application along with all re
 |----------|-----------|
 | StatefulSet | Always |
 | Service | Always |
+| Headless Service | Always |
 | ServiceAccount | `serviceAccount.create=true` (default) |
 | ConfigMap (postgresql) | Always |
 | Secret (postgresql) | No `postgresql.auth.existingSecret` |
 | Secret (admin) | Always |
+| NetworkPolicy | Always (`networkPolicy.enabled=true` by default) |
+| PodDisruptionBudget | Always (`podDisruptionBudget.enabled=true` by default) |
 | ConfigMap (kafka) | `kafka.enabled=true` |
 | Secret (kafka) | `kafka.enabled=true` + credentials + no existing secret |
 | ConfigMap (grafana) | `grafana.enabled=true` |
@@ -80,8 +83,6 @@ The main chart. Deploys the OpenNMS Core (Horizon) application along with all re
 | HorizontalPodAutoscaler | `autoscaling.enabled=true` |
 | HTTPRoute | `gateway.enabled=true` |
 | Route | `route.enabled=true` (OpenShift) |
-| NetworkPolicy | `networkPolicy.enabled=true` |
-| PodDisruptionBudget | `podDisruptionBudget.enabled=true` |
 | ClusterRole / ClusterRoleBinding | `rbac.create=true` + cluster scope |
 | Role / RoleBinding | `rbac.create=true` + namespace scope |
 | SecurityContextConstraints | `scc.create=true` (OpenShift) |
@@ -192,23 +193,37 @@ All chart options are configured through `values.yaml`. The full reference is in
 | `postgresql` | External PostgreSQL host, credentials, SSL, connection pool, JDBC overrides |
 | `kafka` | Bootstrap servers, topics, producer/consumer tuning, SASL auth, SSL/TLS |
 | `grafana` | Grafana URL, API token or user/pass auth, datasource and dashboard provisioning |
+| `plugins` | Install OpenNMS plugins from URL or Maven on startup; boot/config file injection |
+| `overlayConfigMaps` | Mount ConfigMaps into `/opt/opennms-overlay` before startup (supports zip extraction) |
 | `serviceAccount` | Create, name, annotations |
 | `rbac` | Create ClusterRole/Role, ConfigMap/Secret access flags, custom rules |
 | `scc` | OpenShift SecurityContextConstraints |
 | `service` | Service type and port |
+| `ports` | Optional additional ports: SNMP traps, syslog, Karaf SSH, JMX, ActiveMQ |
 | `gateway` | HTTPRoute — Gateway name, namespace, hosts, paths, sectionName, rootRedirect |
 | `route` | OpenShift Route — host, path, TLS termination |
-| `networkPolicy` | Ingress/egress rules |
-| `podDisruptionBudget` | minAvailable / maxUnavailable |
+| `networkPolicy` | Ingress/egress rules (enabled by default, controls port 8980 ingress) |
+| `podDisruptionBudget` | minAvailable / maxUnavailable (enabled by default, `minAvailable: 1`) |
+| `autoscaling` | HPA — min/max replicas, CPU/memory target utilization |
 | `resources` | CPU and memory requests/limits |
-| `karaf` | Karaf startup flags: `cleanAll` (wipe work/cache dir) and `cleanCache` (wipe OSGi bundle cache), both default `true` |
-| `startupProbe` | TCP check — 60s initial delay, 60 failure threshold |
-| `livenessProbe` | HTTP GET `/opennms/login.jsp` — 600s initial delay |
-| `readinessProbe` | HTTP GET `/opennms/login.jsp` — 300s initial delay |
+| `waitForDB` | Init container that polls PostgreSQL TCP before OpenNMS starts (enabled by default) |
+| `karaf` | Karaf startup flags: `cleanAll` (wipe work/cache dir) and `cleanCache` (wipe OSGi bundle cache) |
+| `karafDataVolume` | PVC for Karaf runtime data (`/opt/opennms/data`) — prevents stale cache failures |
+| `dataVolume` | PVC for RRD/alarm/event data (`/opennms-data`) |
+| `etcArchiveVolume` | PVC for `etc/datacollection` backup used during schema migrations |
+| `requisitionVolume` | PVC for provisioning requisition files |
+| `logsVolume` | PVC for OpenNMS log files |
+| `mibVolume` | PVC for SNMP MIB files |
+| `overlayVolume` | PVC base layer for overlay configuration |
+| `terminationGracePeriodSeconds` | Seconds Kubernetes waits after SIGTERM before SIGKILL (default: 300) |
+| `startupProbe` | TCP check — 60s initial delay, up to 10 min (60 × 10s) for startup |
+| `livenessProbe` | HTTP GET `/opennms/login.jsp` — 30s period, 6 failures allowed |
+| `readinessProbe` | HTTP GET `/opennms/login.jsp` — 20s period, 5 failures allowed |
+| `extraEnv` | Additional environment variables injected into the core container |
+| `podSecurityContext` / `securityContext` | Pod and container security (`runAsNonRoot: true` by default) |
 | `nodeSelector` / `tolerations` / `affinity` | Pod scheduling |
-| `volumes` / `volumeMounts` | Extra volumes |
+| `volumes` / `volumeMounts` | Extra volumes and mounts |
 | `podAnnotations` / `podLabels` | Pod metadata |
-| `podSecurityContext` / `securityContext` | Pod and container security |
 
 ### Using an existing secret for credentials
 
@@ -255,7 +270,7 @@ The `tests/` directory contains a shell-based test suite that validates all opti
 ./tests/test-core-chart.sh
 ```
 
-55 test cases covering every feature flag: RBAC, Kafka (all auth modes), Grafana, Gateway API, OpenShift Route/SCC, NetworkPolicy, PodDisruptionBudget, multi-tenancy, autoscaling, and schema rejection tests.
+74 test cases covering every feature flag: RBAC, Kafka (all auth modes), Grafana, Gateway API, OpenShift Route/SCC, NetworkPolicy, PodDisruptionBudget, multi-tenancy, autoscaling, waitForDB, overlayConfigMaps, plugins, extra env vars, and schema rejection tests.
 
 See [`tests/README.md`](tests/README.md) for full documentation.
 

@@ -15,15 +15,18 @@ spec:
   template:
     metadata:
       {{- $hasChecksumAnnotation := and .Values.plugins.enabled (include "core.plugins.hasConfigFiles" .) }}
-      {{- if or .Values.podAnnotations $hasChecksumAnnotation }}
       annotations:
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
+        checksum/postgresql-config: {{ include (print $.Template.BasePath "/postgresql-configmap.yaml") . | sha256sum }}
+        checksum/postgresql-secret: {{ include (print $.Template.BasePath "/postgresql-secret.yaml") . | sha256sum }}
+        {{- if .Values.kafka.enabled }}
+        checksum/kafka-config: {{ include (print $.Template.BasePath "/kafka-configmap.yaml") . | sha256sum }}
+        {{- end }}
         {{- if $hasChecksumAnnotation }}
         checksum/plugin-config: {{ include (print $.Template.BasePath "/plugin-configmap.yaml") . | sha256sum }}
         {{- end }}
-      {{- end }}
       labels:
         {{- include "core.labels" . | nindent 8 }}
         {{- with .Values.podLabels }}
@@ -37,8 +40,42 @@ spec:
       serviceAccountName: {{ include "core.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      {{- if or .Values.overlayConfigMaps .Values.plugins.enabled (and .Values.karafDataVolume.enabled .Values.karaf.cleanAll) }}
+      {{- if or .Values.waitForDB.enabled .Values.overlayConfigMaps .Values.plugins.enabled (and .Values.karafDataVolume.enabled .Values.karaf.cleanAll) }}
       initContainers:
+        {{- if .Values.waitForDB.enabled }}
+        - name: wait-for-db
+          image: {{ .Values.waitForDB.image | default "busybox" }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - |
+              TIMEOUT={{ .Values.waitForDB.timeoutSeconds | default 300 }}
+              ELAPSED=0
+              until nc -z "$POSTGRES_HOST" "$POSTGRES_PORT" 2>/dev/null; do
+                if [ "$ELAPSED" -ge "$TIMEOUT" ]; then
+                  echo "Timed out waiting for PostgreSQL at $POSTGRES_HOST:$POSTGRES_PORT"
+                  exit 1
+                fi
+                echo "Waiting for PostgreSQL at $POSTGRES_HOST:$POSTGRES_PORT... (${ELAPSED}s elapsed)"
+                sleep 5
+                ELAPSED=$((ELAPSED + 5))
+              done
+              echo "PostgreSQL is ready."
+          env:
+            - name: POSTGRES_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "core.fullname" . }}-postgresql-config
+                  key: POSTGRES_HOST
+            - name: POSTGRES_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "core.fullname" . }}-postgresql-config
+                  key: POSTGRES_PORT
+          securityContext:
+            {{- toYaml .Values.waitForDB.securityContext | nindent 12 }}
+        {{- end }}
         {{- if and .Values.karafDataVolume.enabled .Values.karaf.cleanAll }}
         - name: karaf-clean-data
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
