@@ -285,12 +285,29 @@ spec:
                 configMapKeyRef:
                   name: {{ include "core.fullname" . }}-postgresql-config
                   key: POSTGRES_DB
+            # OPENNMS_DBNAME/DBUSER/DBPASS are the env vars opennms-datasources.xml actually reads.
+            # POSTGRES_DB/USER/PASSWORD are kept for init-container compatibility and admin datasource.
+            - name: OPENNMS_DBNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "core.fullname" . }}-postgresql-config
+                  key: POSTGRES_DB
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:
                   name: {{ include "core.postgresql.secretName" . | quote }}
                   key: {{ include "core.postgresql.usernameKey" . | quote }}
             - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "core.postgresql.secretName" . | quote }}
+                  key: {{ include "core.postgresql.passwordKey" . | quote }}
+            - name: OPENNMS_DBUSER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "core.postgresql.secretName" . | quote }}
+                  key: {{ include "core.postgresql.usernameKey" . | quote }}
+            - name: OPENNMS_DBPASS
               valueFrom:
                 secretKeyRef:
                   name: {{ include "core.postgresql.secretName" . | quote }}

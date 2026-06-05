@@ -15,6 +15,9 @@ data:
 
     # Common Kafka Configuration (applies to all modules unless overridden)
     org.opennms.core.ipc.kafka.bootstrap.servers={{ .Values.kafka.bootstrapServers }}
+    {{- if and .Values.multiTenancy.enabled .Values.multiTenancy.tenantId }}
+    org.opennms.core.ipc.kafka.topic.prefix={{ .Values.multiTenancy.tenantId }}.
+    {{- end }}
     {{- if .Values.kafka.ssl.enabled }}
     org.opennms.core.ipc.kafka.security.protocol={{ .Values.kafka.ssl.protocol }}
     {{- end }}
@@ -105,10 +108,10 @@ data:
   KAFKA_BOOTSTRAP_SERVERS: {{ .Values.kafka.bootstrapServers | quote }}
   
   # Topic names
-  KAFKA_TOPIC_EVENTS: {{ .Values.kafka.topics.events | quote }}
-  KAFKA_TOPIC_ALARMS: {{ .Values.kafka.topics.alarms | quote }}
-  KAFKA_TOPIC_NODES: {{ .Values.kafka.topics.nodes | quote }}
-  KAFKA_TOPIC_METRICS: {{ .Values.kafka.topics.metrics | quote }}
+  KAFKA_TOPIC_EVENTS: {{ include "core.kafka.topicName" (list . .Values.kafka.topics.events) | quote }}
+  KAFKA_TOPIC_ALARMS: {{ include "core.kafka.topicName" (list . .Values.kafka.topics.alarms) | quote }}
+  KAFKA_TOPIC_NODES: {{ include "core.kafka.topicName" (list . .Values.kafka.topics.nodes) | quote }}
+  KAFKA_TOPIC_METRICS: {{ include "core.kafka.topicName" (list . .Values.kafka.topics.metrics) | quote }}
   
   # Producer configuration
   KAFKA_PRODUCER_ACKS: {{ .Values.kafka.producer.acks | quote }}

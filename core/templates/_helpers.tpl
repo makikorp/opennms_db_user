@@ -241,6 +241,22 @@ password
 {{- end -}}
 
 {{/*
+Kafka topic name with optional multi-tenancy prefix.
+When multiTenancy.enabled and tenantId is set, returns "{tenantId}.{topic}".
+Otherwise returns the topic name unchanged.
+Usage: {{ include "core.kafka.topicName" (list . .Values.kafka.topics.events) }}
+*/}}
+{{- define "core.kafka.topicName" -}}
+{{- $ctx := index . 0 -}}
+{{- $topic := index . 1 -}}
+{{- if and $ctx.Values.multiTenancy.enabled $ctx.Values.multiTenancy.tenantId -}}
+{{- printf "%s.%s" $ctx.Values.multiTenancy.tenantId $topic -}}
+{{- else -}}
+{{- $topic -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Returns "true" if any enabled plugin defines boot or config files, empty string otherwise.
 Used to conditionally create the plugin ConfigMap and its volume/mount.
 */}}
