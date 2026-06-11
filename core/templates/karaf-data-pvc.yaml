@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ .Values.karafDataVolume.name }}
+  name: {{ printf "%s-%s" (include "core.fullname" .) .Values.karafDataVolume.name }}
   labels:
     {{- include "core.labels" . | nindent 4 }}
 spec:

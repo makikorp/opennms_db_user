@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ .Values.overlayVolume.name }}
+  name: {{ printf "%s-%s" (include "core.fullname" .) .Values.overlayVolume.name }}
   labels:
     {{- include "core.labels" . | nindent 4 }}
 spec:

@@ -24,8 +24,8 @@ OpenNMS Core has been successfully deployed! 🎉
 {{- if .Values.route.enabled }}
 
   OpenShift Route (Recommended):
-  {{- range .Values.route.hosts }}
-    https://{{ . }}{{ $.Values.route.path }}
+  {{- if .Values.route.host }}
+    https://{{ .Values.route.host }}{{ .Values.route.path }}
   {{- end }}
 
 {{- else if .Values.gateway.enabled }}
@@ -95,23 +95,15 @@ OpenNMS Core has been successfully deployed! 🎉
 
 ═══════════════════════════════════════════════════════════════════════════
 
-{{- if .Values.postgresql.enabled }}
+{{- if .Values.postgresql.external.enabled }}
 
 🐘 POSTGRESQL DATABASE:
 
-  {{- if .Values.postgresql.external.enabled }}
   External PostgreSQL:
     Host:     {{ .Values.postgresql.external.host }}
     Port:     {{ .Values.postgresql.external.port }}
     Database: {{ .Values.postgresql.external.database }}
     Username: {{ .Values.postgresql.auth.username }}
-  {{- else }}
-  Bundled PostgreSQL:
-    Service:  {{ include "core.fullname" . }}-postgresql
-    Port:     5432
-    Database: opennms
-    Username: {{ .Values.postgresql.auth.username }}
-  {{- end }}
 
   Access PostgreSQL:
     kubectl port-forward --namespace {{ .Release.Namespace }} svc/{{- include "core.postgresql.secretName" . }} 5432:5432
@@ -233,7 +225,7 @@ OpenNMS Core has been successfully deployed! 🎉
 🚀 NEXT STEPS:
 
   1. Retrieve your admin password (see above) and change it to one your team manages
-  {{- if .Values.postgresql.enabled }}
+  {{- if .Values.postgresql.external.enabled }}
   2. Verify PostgreSQL connection
   {{- end }}
   {{- if .Values.kafka.enabled }}
@@ -253,7 +245,7 @@ OpenNMS Core has been successfully deployed! 🎉
 
   - Chart README: https://github.com/OpenNMS/opennms-helm-charts
   - OpenNMS Docs: https://docs.opennms.com/
-  {{- if .Values.postgresql.enabled }}
+  {{- if .Values.postgresql.external.enabled }}
   - PostgreSQL Setup: POSTGRESQL.md
   {{- end }}
   {{- if .Values.kafka.enabled }}
@@ -272,7 +264,7 @@ OpenNMS Core has been successfully deployed! 🎉
   Pod not starting:
     kubectl describe pod --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "core.name" . }}"
 
-  {{- if .Values.postgresql.enabled }}
+  {{- if .Values.postgresql.external.enabled }}
   Database connection issues:
     kubectl logs --namespace {{ .Release.Namespace }} statefulset/{{ include "core.fullname" . }} | grep -i postgres
   {{- end }}

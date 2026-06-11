@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ .Values.plugins.deployVolume.name }}
+  name: {{ printf "%s-%s" (include "core.fullname" .) .Values.plugins.deployVolume.name }}
   labels:
     {{- include "core.labels" . | nindent 4 }}
 spec:

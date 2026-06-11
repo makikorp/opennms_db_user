@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ .Values.etcArchiveVolume.name }}
+  name: {{ printf "%s-%s" (include "core.fullname" .) .Values.etcArchiveVolume.name }}
   labels:
     {{- include "core.labels" . | nindent 4 }}
 spec:
