@@ -224,12 +224,12 @@ else
 fi
 
 # Always-rendered templates (baseline)
-ALWAYS="statefulset.yaml headless-service.yaml service.yaml serviceaccount.yaml admin-secret.yaml postgresql-configmap.yaml networkpolicy.yaml poddisruptionbudget.yaml"
+ALWAYS="statefulset.yaml headless-service.yaml service.yaml serviceaccount.yaml admin-secret.yaml postgresql-configmap.yaml networkpolicy.yaml"
 # Optional-feature templates (never rendered by default)
 OPTIONALS="kafka-configmap.yaml kafka-secret.yaml grafana-configmap.yaml grafana-secret.yaml \
            hpa.yaml httproute.yaml route.yaml \
            scc.yaml clusterrole.yaml clusterrolebinding.yaml \
-           plugin-configmap.yaml plugin-deploy-pvc.yaml"
+           plugin-configmap.yaml plugin-deploy-pvc.yaml poddisruptionbudget.yaml"
 
 cleanup() {
   [[ "${KUBE_OK:-}" == "1" ]] && \
@@ -247,8 +247,8 @@ section "Baseline"
 T "baseline-all-defaults" "" \
   "$ALWAYS postgresql-secret.yaml" \
   "$OPTIONALS" \
-  "StatefulSet Service ServiceAccount" "" \
-  "wait-for-db NetworkPolicy PodDisruptionBudget"
+  "StatefulSet Service ServiceAccount" "PodDisruptionBudget" \
+  "wait-for-db NetworkPolicy"
 
 # ── ServiceAccount ────────────────────────────────────────────────────────────
 section "ServiceAccount"

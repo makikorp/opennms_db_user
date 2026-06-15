@@ -40,7 +40,7 @@ spec:
       serviceAccountName: {{ include "core.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      {{- if or .Values.waitForDB.enabled .Values.overlayConfigMaps .Values.plugins.enabled (and .Values.karafDataVolume.enabled .Values.karaf.cleanAll) .Values.initContainers }}
+      {{- if or .Values.waitForDB.enabled .Values.overlayConfigMaps .Values.plugins.enabled (and .Values.karafDataVolume.enabled .Values.karaf.cleanAll) .Values.initContainers (and .Values.kafka.enabled .Values.kafka.auth.mechanism) }}
       initContainers:
         {{- if .Values.waitForDB.enabled }}
         - name: wait-for-db
@@ -254,6 +254,40 @@ spec:
             {{- end }}
             {{- end }}
         {{- end }}
+        {{- if and .Values.kafka.enabled .Values.kafka.auth.mechanism }}
+        - name: kafka-auth-init
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          command:
+            - /bin/sh
+            - -c
+            - |
+              mkdir -p /opt/opennms-overlay/etc/opennms.properties.d
+              {{- if eq .Values.kafka.auth.mechanism "PLAIN" }}
+              MODULE=org.apache.kafka.common.security.plain.PlainLoginModule
+              {{- else }}
+              MODULE=org.apache.kafka.common.security.scram.ScramLoginModule
+              {{- end }}
+              printf 'org.opennms.core.ipc.kafka.sasl.jaas.config=%s required username="%s" password="%s";\n' \
+                "${MODULE}" "${KAFKA_SASL_USERNAME}" "${KAFKA_SASL_PASSWORD}" \
+                > /opt/opennms-overlay/etc/opennms.properties.d/kafka-auth.properties
+          env:
+            - name: KAFKA_SASL_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "core.kafka.secretName" . }}
+                  key: {{ include "core.kafka.usernameKey" . }}
+            - name: KAFKA_SASL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "core.kafka.secretName" . }}
+                  key: {{ include "core.kafka.passwordKey" . }}
+          volumeMounts:
+            - name: overlay-configmaps-work
+              mountPath: /opt/opennms-overlay
+        {{- end }}
         {{- with .Values.initContainers }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -349,7 +383,7 @@ spec:
                 configMapKeyRef:
                   name: {{ include "core.fullname" . }}-kafka-config
                   key: KAFKA_SECURITY_PROTOCOL
-            {{- if .Values.kafka.auth.username }}
+            {{- if or .Values.kafka.auth.username .Values.kafka.auth.existingSecret }}
             - name: KAFKA_SASL_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -525,7 +559,7 @@ spec:
             - name: {{ .Values.overlayVolume.name }}
               mountPath: {{ .Values.overlayVolume.mountPath }}
             {{- end }}
-            {{- if or .Values.overlayConfigMaps .Values.plugins.enabled }}
+            {{- if or .Values.overlayConfigMaps .Values.plugins.enabled (and .Values.kafka.enabled .Values.kafka.auth.mechanism) }}
             - name: overlay-configmaps-work
               mountPath: /opt/opennms-overlay
             {{- end }}
@@ -597,7 +631,7 @@ spec:
               {{- toYaml $r.items | nindent 14 }}
             {{- end }}
       {{- end }}
-      {{- if or .Values.overlayConfigMaps .Values.plugins.enabled }}
+      {{- if or .Values.overlayConfigMaps .Values.plugins.enabled (and .Values.kafka.enabled .Values.kafka.auth.mechanism) }}
         - name: overlay-configmaps-work
           emptyDir: {}
       {{- end }}

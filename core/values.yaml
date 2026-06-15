@@ -505,10 +505,9 @@ networkPolicy:
 # PodDisruptionBudget for high availability during disruptions
 # More information: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
 podDisruptionBudget:
-  enabled: true
-  # Minimum available pods during disruptions (use minAvailable OR maxUnavailable, not both)
+  enabled: false
+  # minAvailable: 1 on a singleton blocks all node drains; use maxUnavailable: 1 instead
   minAvailable: 1
-  # Maximum unavailable pods during disruptions
   # maxUnavailable: 1
   # Unhealthy pod eviction policy (IfHealthyBudget or AlwaysAllow)
   # unhealthyPodEvictionPolicy: IfHealthyBudget

@@ -138,6 +138,22 @@ OpenNMS Core has been successfully deployed! 🎉
   Security Protocol: {{ .Values.kafka.ssl.protocol }}
   {{- if .Values.kafka.auth.mechanism }}
   SASL Mechanism: {{ .Values.kafka.auth.mechanism }}
+
+  SASL credentials are written at pod startup by the kafka-auth-init container
+  directly from the Kubernetes Secret — never stored in a ConfigMap.
+
+  WARNING: any overlayConfigMap key named "kafka-auth.properties" will be
+  silently overwritten by kafka-auth-init. To supply a custom JAAS config,
+  use a Secret-backed volumeMount instead:
+
+    volumes:
+      - name: my-jaas
+        secret:
+          secretName: my-kafka-jaas-secret
+    volumeMounts:
+      - name: my-jaas
+        mountPath: /opt/opennms-overlay/etc/opennms.properties.d/kafka-auth.properties
+        subPath: kafka-auth.properties
   {{- end }}
 
   📖 Documentation: KAFKA.md

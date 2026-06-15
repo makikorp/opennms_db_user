@@ -8,8 +8,8 @@ metadata:
     "helm.sh/hook": test
 spec:
   containers:
-    - name: wget
+    - name: nc
       image: busybox
-      command: ['wget']
-      args: ['{{ include "core.fullname" . }}:{{ .Values.service.port }}']
+      command: ['nc']
+      args: ['-z', '-w', '5', '{{ include "core.fullname" . }}', '{{ .Values.service.port | toString }}']
   restartPolicy: Never

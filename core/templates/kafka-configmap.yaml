@@ -18,13 +18,17 @@ data:
     {{- if and .Values.multiTenancy.enabled .Values.multiTenancy.tenantId }}
     org.opennms.core.ipc.kafka.topic.prefix={{ .Values.multiTenancy.tenantId }}.
     {{- end }}
+    {{- if .Values.kafka.auth.mechanism }}
     {{- if .Values.kafka.ssl.enabled }}
     org.opennms.core.ipc.kafka.security.protocol={{ .Values.kafka.ssl.protocol }}
+    {{- else }}
+    org.opennms.core.ipc.kafka.security.protocol=SASL_PLAINTEXT
     {{- end }}
-    {{- if .Values.kafka.auth.mechanism }}
     org.opennms.core.ipc.kafka.sasl.mechanism={{ .Values.kafka.auth.mechanism }}
-    org.opennms.core.ipc.kafka.sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="{{ .Values.kafka.auth.username }}" password="{{ .Values.kafka.auth.password }}";
+    {{- else if .Values.kafka.ssl.enabled }}
+    org.opennms.core.ipc.kafka.security.protocol={{ .Values.kafka.ssl.protocol }}
     {{- end }}
+    {{- /* sasl.jaas.config is written at runtime by the kafka-auth-init container from Secret env vars */ -}}
     {{- if .Values.kafka.advanced.requestTimeoutMs }}
     org.opennms.core.ipc.kafka.request.timeout.ms={{ .Values.kafka.advanced.requestTimeoutMs }}
     {{- end }}
