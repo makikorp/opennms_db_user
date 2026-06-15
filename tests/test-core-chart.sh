@@ -603,6 +603,30 @@ T "extraenv-secret-ref" \
   "" "" "" "" \
   "MY_SECRET_VAR my-secret" ""
 
+# ── Init / Extra Containers ───────────────────────────────────────────────────
+section "Init / Extra Containers"
+
+# User-defined init container appears in rendered output
+T "initcontainers-custom" \
+  "--set initContainers[0].name=my-init --set initContainers[0].image=busybox --set initContainers[0].command[0]=sh" \
+  "" "" "" "" \
+  "my-init" ""
+
+# User-defined sidecar appears in rendered output
+T "extracontainers-sidecar" \
+  "--set extraContainers[0].name=my-sidecar --set extraContainers[0].image=busybox" \
+  "" "" "" "" \
+  "my-sidecar" ""
+
+# ── Topology Spread Constraints ───────────────────────────────────────────────
+section "Topology Spread Constraints"
+
+# Constraint is rendered when set
+T "topologyspread-zone" \
+  "--set topologySpreadConstraints[0].maxSkew=1 --set topologySpreadConstraints[0].topologyKey=topology.kubernetes.io/zone --set topologySpreadConstraints[0].whenUnsatisfiable=ScheduleAnyway" \
+  "" "" "" "" \
+  "topologySpreadConstraints topology.kubernetes.io/zone" ""
+
 # ── Schema Validation (negative tests) ───────────────────────────────────────
 section "Schema Validation (expect rejection)"
 

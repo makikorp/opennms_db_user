@@ -1910,6 +1910,51 @@
       "type": "object",
       "additionalProperties": true,
       "description": "Affinity rules for pod assignment"
+    },
+    "topologySpreadConstraints": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "maxSkew": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Maximum allowed skew between topology domains"
+          },
+          "topologyKey": {
+            "type": "string",
+            "description": "Node label key to spread pods across"
+          },
+          "whenUnsatisfiable": {
+            "type": "string",
+            "enum": ["DoNotSchedule", "ScheduleAnyway"],
+            "description": "Action when constraint cannot be satisfied"
+          },
+          "labelSelector": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Label selector for target pods"
+          }
+        }
+      },
+      "description": "Topology spread constraints for distributing pods across failure domains"
+    },
+    "initContainers": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object"
+      },
+      "description": "Additional init containers to run before the main container"
+    },
+    "extraContainers": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object"
+      },
+      "description": "Additional sidecar containers to run alongside the main container"
     }
   },
   "required": [

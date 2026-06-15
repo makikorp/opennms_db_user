@@ -126,6 +126,10 @@ helm install opennms-core ./core \
 | `service.port` | Service port | `8980` |
 | `startupProbe` | Probe used to keep Core out of service endpoints until the port is accepting connections | TCP on `http` port |
 | `extraEnv` | Additional environment variables injected into the core container. Accepts the full Kubernetes `env` entry spec — plain `value`, `secretKeyRef`, `configMapKeyRef`, `fieldRef`, etc. | `[]` |
+| `initContainers` | Additional init containers to run before the main OpenNMS container. Useful for pre-flight checks, secret injection, or one-time setup tasks. | `[]` |
+| `extraContainers` | Additional sidecar containers to run alongside the main OpenNMS container. Useful for log shippers, metrics exporters, or debug containers. | `[]` |
+| `terminationGracePeriodSeconds` | Seconds Kubernetes waits after SIGTERM before sending SIGKILL. Should be long enough for the preStop hook to run `/opt/opennms/bin/stop`. | `300` |
+| `topologySpreadConstraints` | Spread pods across failure domains (zones, nodes). See [topology spread constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/). | `[]` |
 
 ### Kafka Integration
 
